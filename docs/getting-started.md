@@ -69,7 +69,7 @@ dotnet run
 ```powershell
 ```
 
-`dev` 调用 `dotnet watch run`，`check` 调用 `dotnet test`；`build` 和 `publish` 都调用 `dotnet publish -c Release`，默认使用模板配置的当前平台 RID，生成 NativeAOT 单文件。可传入 `-r` 指定目标 RID、`-o` 指定输出目录。`check` 运行自动化测试，不会启动模板应用；Test、UAT、Prod 部署都使用 `build` 或 `publish`。新模板在 `dev`/`check` 子进程中启用开发者工具，普通运行和发布产物默认关闭；这通过环境变量控制，并非安全隔离。
+`dev` 调用 `dotnet watch run`；`build` 和 `publish` 都调用 `dotnet publish -c Release`，默认使用模板配置的当前平台 RID，生成 NativeAOT 单文件。可传入 `-r` 指定目标 RID、`-o` 指定输出目录。Test、UAT、Prod 部署都使用 `build` 或 `publish`。新模板仅在 `dev` 子进程中启用开发者工具，普通运行和发布产物默认关闭；这通过环境变量控制，并非安全隔离。
 
 ## 3. 运行仓库示例和模板项目
 
