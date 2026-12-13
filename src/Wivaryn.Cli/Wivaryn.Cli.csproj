@@ -5,6 +5,7 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>wivaryn</ToolCommandName>
     <PackageId>Wivaryn.Cli</PackageId>
+    <Version>$(WivarynCliVersion)</Version>
     <Title>Wivaryn CLI</Title>
     <Authors>Wivaryn</Authors>
     <Description>Project-local command-line tools for developing, building, and publishing Wivaryn applications.</Description>
