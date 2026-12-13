@@ -35,7 +35,7 @@
     </ReadLinesFromFile>
     <ItemGroup>
       <_WivarynVersionedTemplate Include="@(_WivarynTemplateLines->Replace('__WIVARYN_PACKAGE_VERSION__', '$(PackageVersion)'))" />
-      <_WivarynVersionedToolManifest Include="@(_WivarynToolManifestLines->Replace('__WIVARYN_PACKAGE_VERSION__', '$(PackageVersion)'))" />
+      <_WivarynVersionedToolManifest Include="@(_WivarynToolManifestLines->Replace('__WIVARYN_CLI_VERSION__', '$(WivarynCliVersion)'))" />
     </ItemGroup>
     <MakeDir Directories="$(BaseIntermediateOutputPath)wivaryn-template" />
     <WriteLinesToFile File="$(BaseIntermediateOutputPath)wivaryn-template\WivarynDemo.csproj"
