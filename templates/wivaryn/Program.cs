@@ -25,7 +25,7 @@ internal static class Program
             using var browser = new BrowserView(new BrowserOptions
             {
                 Title = "Wivaryn",
-                EnableDeveloperTools = true,
+                EnableDeveloperTools = Environment.GetEnvironmentVariable("WIVARYN_DEVELOPER_TOOLS") == "1",
                 EnableDefaultContextMenu = false
             });
             using var timeout = new CancellationTokenSource();
