@@ -22,6 +22,8 @@ dotnet new install 'Wivaryn::*-*'
 dotnet new wivaryn -n MyWivarynApp -o .\MyWivarynApp
 ```
 
+`-n` 用于指定生成的项目名称，`-o` 用于指定输出目录；请将 `MyWivarynApp` 替换为自己的项目名称。
+
 默认目标框架为 .NET 8。要使用其他受支持框架，指定 `--framework`，并确认已安装相应 SDK：
 
 ```powershell
