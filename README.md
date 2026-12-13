@@ -106,7 +106,7 @@ Windows 目标机必须有 Microsoft Edge WebView2 Runtime；macOS 使用系统�
 ```powershell
 ```
 
-`dev` 调用 `dotnet watch run`，`check` 调用 `dotnet test`；`build` 和 `publish` 都调用 `dotnet publish -c Release`，并默认使用模板项目配置的当前平台 RID，生成 NativeAOT 单文件。可显式传入 `-r` 选择目标 RID 和 `-o` 指定输出目录。`check` 运行自动化测试，不会启动模板应用；部署到 Test、UAT 或 Prod 环境都使用 `build` 或 `publish` 生成 NativeAOT 单文件。新模板仅在 `dev` 或 `check` 子进程中默认启用开发者工具；直接使用 `dotnet run` 或运行发布产物时默认关闭。工具需要 .NET 8 运行时以及与项目匹配的 .NET SDK。
+`dev` 调用 `dotnet watch run`；`build` 和 `publish` 都调用 `dotnet publish -c Release`，并默认使用模板项目配置的当前平台 RID，生成 NativeAOT 单文件。可显式传入 `-r` 选择目标 RID 和 `-o` 指定输出目录。部署到 Test、UAT 或 Prod 环境时使用 `build` 或 `publish`。新模板仅在 `dev` 子进程中默认启用开发者工具；直接使用 `dotnet run` 或运行发布产物时默认关闭。工具需要 .NET 8 运行时以及与项目匹配的 .NET SDK。
 
 跨平台原生消息框由 `NativeMessageBox` 提供。浏览器后端无法初始化时，框架会自动显示错误提示；Linux 桌面提示依赖 `zenity` 或 `kdialog`，无可用图形提示工具时错误会写入标准错误输出。
 
@@ -149,6 +149,10 @@ using var browser = new BrowserView(new BrowserOptions
 **模板应用 · macOS**
 
 ![macOS 上的 Wivaryn 模板应用](https://raw.githubusercontent.com/wivaryn/wivaryn/main/docs/images/macos.png)
+
+**模板应用 · Linux**
+
+![Linux 上的 Wivaryn 模板应用](https://raw.githubusercontent.com/wivaryn/wivaryn/main/docs/images/Linux.png)
 
 **Standalone**
 
