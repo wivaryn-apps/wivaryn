@@ -152,8 +152,20 @@ jobs:
           test -n "$cli_package"
           cli_entries="$(unzip -Z1 "$cli_package")"
           grep -Fxq 'tools/net8.0/any/DotnetToolSettings.xml' <<< "$cli_entries"
+          grep -Fxq 'tools/net8.0/any/README.md' <<< "$cli_entries"
+          grep -Fxq 'tools/net8.0/any/icon.png' <<< "$cli_entries"
           grep -Fxq 'tools/net8.0/any/native/osx-x64/libwivaryn_macos_devtools.dylib' <<< "$cli_entries"
           grep -Fxq 'tools/net8.0/any/native/osx-arm64/libwivaryn_macos_devtools.dylib' <<< "$cli_entries"
+          if grep -Fq 'libwivaryn_native' <<< "$cli_entries"; then
+            echo "The CLI tool package must not include the application native bridge." >&2
+            exit 1
+          fi
+          cli_nuspec="$(unzip -p "$cli_package" '*.nuspec')"
+          grep -Fq '<authors>Wivaryn</authors>' <<< "$cli_nuspec"
+          grep -Fq '<icon>icon.png</icon>' <<< "$cli_nuspec"
+          grep -Fq '<readme>README.md</readme>' <<< "$cli_nuspec"
+          grep -Fq '<projectUrl>https://wivaryn.github.io/wivaryn/</projectUrl>' <<< "$cli_nuspec"
+          grep -Fq 'https://github.com/wivaryn/wivaryn' <<< "$cli_nuspec"
 
       - name: Verify project-local CLI restore
         shell: bash
