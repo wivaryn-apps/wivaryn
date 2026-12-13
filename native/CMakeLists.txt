@@ -35,6 +35,20 @@ elseif(APPLE)
     target_compile_options(wivaryn_native PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
     target_link_libraries(wivaryn_native PRIVATE "-framework Cocoa" "-framework WebKit")
     set_target_properties(wivaryn_native PROPERTIES OBJCXX_STANDARD 17)
+    if(WIVARYN_BUILD_MACOS_DEVTOOLS)
+        if(NOT DEFINED WB_DEVTOOLS_OUTPUT_DIR)
+            message(FATAL_ERROR "Set WB_DEVTOOLS_OUTPUT_DIR for the development-only inspector.")
+        endif()
+        add_library(wivaryn_macos_devtools MODULE platforms/macos/devtools_macos.mm)
+        target_compile_options(wivaryn_macos_devtools PRIVATE -fobjc-arc)
+        target_link_libraries(wivaryn_macos_devtools PRIVATE "-framework Cocoa" "-framework WebKit")
+        set_target_properties(wivaryn_macos_devtools PROPERTIES
+            OBJCXX_STANDARD 17
+            CXX_VISIBILITY_PRESET hidden
+            SUFFIX ".dylib"
+            LIBRARY_OUTPUT_DIRECTORY "${WB_DEVTOOLS_OUTPUT_DIR}"
+            LIBRARY_OUTPUT_DIRECTORY_RELEASE "${WB_DEVTOOLS_OUTPUT_DIR}")
+    endif()
 else()
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(WEBKIT REQUIRED IMPORTED_TARGET webkit2gtk-4.1 gtk+-x11-3.0)
