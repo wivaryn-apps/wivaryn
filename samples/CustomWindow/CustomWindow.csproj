@@ -5,7 +5,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Wivaryn" Version="0.1.0-preview1" />
+    <PackageReference Include="Wivaryn" Version="0.1.0-preview3" />
     <EmbeddedResource Include="index.html" LogicalName="CustomWindow.index.html" />
   </ItemGroup>
 </Project>
