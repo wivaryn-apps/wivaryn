@@ -34,8 +34,8 @@
       <Output TaskParameter="Lines" ItemName="_WivarynToolManifestLines" />
     </ReadLinesFromFile>
     <ItemGroup>
-      <_WivarynVersionedTemplate Include="@(_WivarynTemplateLines->Replace('Version=&quot;0.1.0-preview1&quot;', 'Version=&quot;$(PackageVersion)&quot;'))" />
-      <_WivarynVersionedToolManifest Include="@(_WivarynToolManifestLines->Replace('&quot;0.1.0-preview1&quot;', '&quot;$(PackageVersion)&quot;'))" />
+      <_WivarynVersionedTemplate Include="@(_WivarynTemplateLines->Replace('__WIVARYN_PACKAGE_VERSION__', '$(PackageVersion)'))" />
+      <_WivarynVersionedToolManifest Include="@(_WivarynToolManifestLines->Replace('__WIVARYN_PACKAGE_VERSION__', '$(PackageVersion)'))" />
     </ItemGroup>
     <MakeDir Directories="$(BaseIntermediateOutputPath)wivaryn-template" />
     <WriteLinesToFile File="$(BaseIntermediateOutputPath)wivaryn-template\WivarynDemo.csproj"
