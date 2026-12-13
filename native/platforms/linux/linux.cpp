@@ -161,6 +161,17 @@ static void* create_browser(void* parent, const char* application_id, const char
             return nullptr;
         }), state.get());
     webkit_settings_set_enable_developer_extras(webkit_web_view_get_settings(state->view), developer_tools != 0);
+    if (developer_tools && g_strcmp0(g_getenv("WIVARYN_DEVELOPER_TOOLS"), "1") == 0) {
+        g_signal_connect(state->view, "key-press-event",
+            G_CALLBACK(+[](GtkWidget* widget, GdkEventKey* event, gpointer) -> gboolean {
+                const auto modifiers = event->state & gtk_accelerator_get_default_mod_mask();
+                if (modifiers != (GDK_CONTROL_MASK | GDK_SHIFT_MASK) ||
+                    gdk_keyval_to_lower(event->keyval) != GDK_KEY_i)
+                    return FALSE;
+                webkit_web_inspector_show(webkit_web_view_get_inspector(WEBKIT_WEB_VIEW(widget)));
+                return TRUE;
+            }), nullptr);
+    }
     state->window = parent ? gtk_plug_new(static_cast<Window>(reinterpret_cast<uintptr_t>(parent)))
         : state->application ? gtk_application_window_new(state->application)
         : gtk_window_new(GTK_WINDOW_TOPLEVEL);
