@@ -2,7 +2,6 @@
   "version": 1,
   "isRoot": true,
   "tools": {
-      "version": "__WIVARYN_PACKAGE_VERSION__",
       "commands": [ "wivaryn" ]
     }
   }
