@@ -3,7 +3,7 @@
   "isRoot": true,
   "tools": {
     "wivaryn.cli": {
-      "version": "0.1.0-preview1",
+      "version": "__WIVARYN_PACKAGE_VERSION__",
       "commands": [ "wivaryn" ]
     }
   }
