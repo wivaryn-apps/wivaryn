@@ -152,8 +152,8 @@ jobs:
           test -n "$cli_package"
           cli_entries="$(unzip -Z1 "$cli_package")"
           grep -Fxq 'tools/net8.0/any/DotnetToolSettings.xml' <<< "$cli_entries"
-          grep -Fxq 'tools/net8.0/any/README.md' <<< "$cli_entries"
-          grep -Fxq 'tools/net8.0/any/icon.png' <<< "$cli_entries"
+          grep -Fxq 'README.md' <<< "$cli_entries"
+          grep -Fxq 'icon.png' <<< "$cli_entries"
           grep -Fxq 'tools/net8.0/any/native/osx-x64/libwivaryn_macos_devtools.dylib' <<< "$cli_entries"
           grep -Fxq 'tools/net8.0/any/native/osx-arm64/libwivaryn_macos_devtools.dylib' <<< "$cli_entries"
           if grep -Fq 'libwivaryn_native' <<< "$cli_entries"; then
