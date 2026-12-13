@@ -5,11 +5,19 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>wivaryn</ToolCommandName>
     <PackageId>Wivaryn.Cli</PackageId>
-    <Description>Command-line tools for developing Wivaryn applications.</Description>
+    <Title>Wivaryn CLI</Title>
+    <Authors>Wivaryn</Authors>
+    <Description>Project-local command-line tools for developing, testing, building, and publishing Wivaryn applications.</Description>
+    <PackageProjectUrl>https://wivaryn.github.io/wivaryn/</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageTags>Wivaryn;CLI;WebView;NativeAOT</PackageTags>
     <RepositoryUrl>https://github.com/wivaryn/wivaryn</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\templates\wivaryn\wwwroot\logo.png" Pack="true" PackagePath="icon.png" />
     <InternalsVisibleTo Include="Wivaryn.Tests" />
     <None Include="..\..\artifacts\native-devtools\**\libwivaryn_macos_devtools.dylib"
           Link="native\%(RecursiveDir)%(Filename)%(Extension)"
