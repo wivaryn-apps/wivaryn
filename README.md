@@ -28,6 +28,8 @@ dotnet new install 'Wivaryn::*-*'
 dotnet new wivaryn -n MyWivarynApp -o .\MyWivarynApp
 ```
 
+`-n` 用于指定生成的项目名称，`-o` 用于指定输出目录；请将 `MyWivarynApp` 替换为自己的项目名称。
+
 Linux 和 macOS 使用 bash/zsh 时，命令如下：
 
 ```bash
