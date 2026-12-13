@@ -74,7 +74,7 @@ Wivaryn 使用系统 WebView，将 HTML、CSS 和 JavaScript 带入原生桌面�
 | macOS | WKWebView | 使用系统提供的 WebView，无需额外安装 |
 | Linux | WebKitGTK 4.1 | 需要安装 WebKitGTK 4.1；托盘功能还需要 AppIndicator |
 
-> **平台验证状态：** 仓库当前只有 Windows x64 经过运行验证。macOS 和 Linux 有对应的原生桥接构建资产，但仍需要在目标系统上验证 WebView Runtime、桌面环境和打包流程。请勿把“原生库已构建”理解为所有目标平台都已经完整运行验证。
+> **平台验证状态：** Windows、macOS 和 Linux 均已经过运行验证。CI 构建 Windows x64、macOS x64/arm64 和 Linux x64/arm64 原生桥接资产；构建成功并不代表所有系统版本、桌面环境和打包组合均已验证，分发前请在目标环境中验证。
 
 ## 示例代码
 
@@ -120,6 +120,22 @@ Wivaryn 使用系统 WebView，将 HTML、CSS 和 JavaScript 带入原生桌面�
     ![CustomWindow 示例的自定义窗口界面](images/CustomWindow.png)
 
     自定义标题栏和桌面客户端界面，仅作界面演示。
+
+</div>
+
+## 基于 Wivaryn 的应用
+
+[DeepSeek Harness GUI](https://github.com/yanjinhuagood/deepseek-harness-gui) 是使用 Wivaryn 和系统 WebView2 的非官方 Windows 桌面客户端。
+
+<div class="grid cards screenshot-gallery" markdown>
+
+- **Windows 运行效果**
+
+    ![DeepSeek Harness GUI Windows 运行效果](https://raw.githubusercontent.com/yanjinhuagood/deepseek-harness-gui/main/screenshots/win.png)
+
+- **DeepSeek Harness 界面**
+
+    ![DeepSeek Harness GUI 界面](https://raw.githubusercontent.com/yanjinhuagood/deepseek-harness-gui/main/screenshots/win-dsh.png)
 
 </div>
 
