@@ -6,18 +6,13 @@ namespace Wivaryn.Tests;
 
 public sealed class CliTests
 {
-    [Theory]
-    [InlineData("dev", "watch", "run")]
-    [InlineData("check", "test", null)]
-    public void DevelopmentCommandsEnableToolsAndForwardArguments(string command, string first, string? second)
+    [Fact]
+    public void DevCommandEnablesToolsAndForwardsArguments()
     {
-        var info = Program.CreateStartInfo([command, "--project", "path with spaces"]);
+        var info = Program.CreateStartInfo(["dev", "--project", "path with spaces"]);
 
         Assert.NotNull(info);
-        string[] expected = second is null
-            ? [first, "--project", "path with spaces"]
-            : [first, second, "--project", "path with spaces"];
-        Assert.Equal(expected, info.ArgumentList);
+        Assert.Equal(new[] { "watch", "run", "--project", "path with spaces" }, info.ArgumentList);
         Assert.Equal("1", info.Environment[Program.DeveloperToolsEnvironmentVariable]);
     }
 
@@ -103,6 +98,8 @@ public sealed class CliTests
     [Fact]
     public void UnknownCommandIsRejected() => Assert.Null(Program.CreateStartInfo(["unknown"]));
 
-    [Fact]
-    public void TestCommandIsReplacedByCheck() => Assert.Null(Program.CreateStartInfo(["test"]));
+    [Theory]
+    [InlineData("check")]
+    [InlineData("test")]
+    public void RemovedCommandsAreRejected(string command) => Assert.Null(Program.CreateStartInfo([command]));
 }
