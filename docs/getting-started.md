@@ -61,6 +61,14 @@ dotnet run
 
 模板创建的项目会将前端文件作为程序集资源嵌入，并配置为 NativeAOT 应用。修改网页后重新运行即可验证界面。
 
+### 使用命令行工具
+
+
+```powershell
+```
+
+`dev` 调用 `dotnet watch run`，`check` 调用 `dotnet test`；`build` 和 `publish` 都调用 `dotnet publish -c Release`，默认使用模板配置的当前平台 RID，生成 NativeAOT 单文件。可传入 `-r` 指定目标 RID、`-o` 指定输出目录。`check` 运行自动化测试，不会启动模板应用；Test、UAT、Prod 部署都使用 `build` 或 `publish`。新模板在 `dev`/`check` 子进程中启用开发者工具，普通运行和发布产物默认关闭；这通过环境变量控制，并非安全隔离。
+
 ## 3. 运行仓库示例和模板项目
 
 克隆仓库后，可在仓库根目录运行：
@@ -74,7 +82,6 @@ dotnet run --project .\samples\CustomWindow\CustomWindow.csproj
 
 `CustomWindow` 示例使用 Windows 专属能力。`Standalone`、`TrayDemo` 和模板项目是跨平台的，但各平台仍需要对应的 WebView/桌面运行时。运行 NativeAOT 项目时，首次构建可能需要本机平台的 C/C++ 编译工具链。
 
-仓库示例和模板默认启用开发者工具；在 macOS 上运行这些示例需要 macOS 13.3 或更高版本。各平台的打开方式和生产环境注意事项见[开发者工具](browser.md#developer-tools)。
 
 ## 4. 下一步
 
