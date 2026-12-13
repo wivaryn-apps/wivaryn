@@ -2,16 +2,16 @@
 #include "selection_script.h"
 #import <Cocoa/Cocoa.h>
 #import <WebKit/WebKit.h>
+#include <cstdlib>
+#include <dlfcn.h>
 #include <memory>
 
 struct Browser;
+using DeveloperToolsShortcut = const char* (*)(void*);
 @interface WBWebView : WKWebView
 @property(nonatomic, assign) BOOL defaultContextMenuEnabled;
-@end
-@implementation WBWebView
-- (NSMenu*)menuForEvent:(NSEvent*)event {
-    return self.defaultContextMenuEnabled ? [super menuForEvent:event] : nil;
-}
+@property(nonatomic, assign) Browser* shortcutOwner;
+@property(nonatomic, assign) DeveloperToolsShortcut developerToolsShortcut;
 @end
 
 @interface WBDelegate : NSObject <WKScriptMessageHandler, WKNavigationDelegate, NSWindowDelegate>
@@ -27,10 +27,34 @@ struct Browser {
     bool alive = true;
     bool open = true;
     bool open_external_links = false;
+    void* developer_tools_library = nullptr;
     void emit(int kind, const char* text = "") const {
         if (alive) callback(context, kind, text);
     }
+    ~Browser() {
+        ((WBWebView*)view).developerToolsShortcut = nullptr;
+        ((WBWebView*)view).shortcutOwner = nullptr;
+        if (developer_tools_library) dlclose(developer_tools_library);
+    }
 };
+
+@implementation WBWebView
+- (NSMenu*)menuForEvent:(NSEvent*)event {
+    return self.defaultContextMenuEnabled ? [super menuForEvent:event] : nil;
+}
+- (BOOL)performKeyEquivalent:(NSEvent*)event {
+    NSEventModifierFlags modifiers = event.modifierFlags &
+        (NSEventModifierFlagCommand | NSEventModifierFlagOption | NSEventModifierFlagControl | NSEventModifierFlagShift);
+    if (self.developerToolsShortcut &&
+        modifiers == (NSEventModifierFlagCommand | NSEventModifierFlagOption) &&
+        [event.charactersIgnoringModifiers.lowercaseString isEqualToString:@"i"]) {
+        const char* error = self.developerToolsShortcut((__bridge void*)self);
+        if (error && self.shortcutOwner) self.shortcutOwner->emit(3, error);
+        return YES;
+    }
+    return [super performKeyEquivalent:event];
+}
+@end
 
 @implementation WBDelegate
 - (void)userContentController:(WKUserContentController*)controller didReceiveScriptMessage:(WKScriptMessage*)message {
@@ -106,6 +130,24 @@ WB_EXPORT void* WB_CALL wb_create(void* parent, const char* title, int width, in
             injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:NO]];
         state->view = [[WBWebView alloc] initWithFrame:NSMakeRect(0, 0, width, height) configuration:configuration];
         ((WBWebView*)state->view).defaultContextMenuEnabled = default_context_menu != 0;
+        const char* devtools_path = std::getenv("WIVARYN_MACOS_DEVTOOLS_LIBRARY");
+        if (developer_tools && devtools_path && *devtools_path) {
+            state->developer_tools_library = dlopen(devtools_path, RTLD_NOW | RTLD_LOCAL);
+            if (!state->developer_tools_library) {
+                const char* error = dlerror();
+                fail(error ? error : "Could not load the macOS development inspector.");
+                return nullptr;
+            }
+            auto shortcut = reinterpret_cast<DeveloperToolsShortcut>(
+                dlsym(state->developer_tools_library, "wb_macos_toggle_developer_tools"));
+            if (!shortcut) {
+                const char* error = dlerror();
+                fail(error ? error : "The macOS development inspector entry point is missing.");
+                return nullptr;
+            }
+            ((WBWebView*)state->view).shortcutOwner = state.get();
+            ((WBWebView*)state->view).developerToolsShortcut = shortcut;
+        }
         state->view.navigationDelegate = state->delegate;
         state->view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
         if (@available(macOS 13.3, *)) state->view.inspectable = developer_tools != 0;
