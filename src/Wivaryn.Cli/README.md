@@ -4,14 +4,12 @@ The Wivaryn CLI provides project-local commands for developing and publishing Wi
 
 ```sh
 dotnet wivaryn dev
-dotnet wivaryn check
 dotnet wivaryn build
-dotnet wivaryn publish -r linux-x64
+dotnet wivaryn publish
 ```
 
 - `dev` runs `dotnet watch run`.
-- `check` runs `dotnet test`.
-- `build` and `publish` produce a Release NativeAOT single-file application. Pass `-r` to select a target RID and `-o` to choose the output directory.
+- `build` and `publish` produce a Release NativeAOT single-file application. The generated template defaults to the current SDK platform; pass `-r` to select a target RID or `-o` to choose the output directory.
 
 The CLI is installed as a local .NET tool through the generated project's `.config/dotnet-tools.json` manifest. Restore it with `dotnet tool restore`.
 

@@ -12,7 +12,7 @@ internal static class Program
     {
         if (args.Length == 0 || args[0] is "-h" or "--help")
         {
-            Console.WriteLine("Usage: wivaryn <dev|check|build|publish> [dotnet arguments]");
+            Console.WriteLine("Usage: wivaryn <dev|build|publish> [dotnet arguments]");
             return args.Length == 0 ? 1 : 0;
         }
 
@@ -23,7 +23,7 @@ internal static class Program
             return 1;
         }
 
-        if (OperatingSystem.IsMacOS() && args[0] is ("dev" or "check"))
+        if (OperatingSystem.IsMacOS() && args[0] == "dev")
         {
             string? error = ConfigureMacDeveloperTools(startInfo, AppContext.BaseDirectory, RuntimeInformation.ProcessArchitecture);
             if (error is not null)
@@ -49,7 +49,7 @@ internal static class Program
 
     internal static ProcessStartInfo? CreateStartInfo(string[] args)
     {
-        if (args.Length == 0 || args[0] is not ("dev" or "check" or "build" or "publish"))
+        if (args.Length == 0 || args[0] is not ("dev" or "build" or "publish"))
             return null;
 
         var startInfo = new ProcessStartInfo("dotnet") { UseShellExecute = false };
@@ -61,12 +61,7 @@ internal static class Program
         }
         else
         {
-            startInfo.ArgumentList.Add(args[0] switch
-            {
-                "check" => "test",
-                "build" => "publish",
-                _ => args[0]
-            });
+            startInfo.ArgumentList.Add(args[0] == "build" ? "publish" : args[0]);
         }
 
         string[] forwardedArguments = args[1..];
@@ -81,7 +76,7 @@ internal static class Program
         foreach (string argument in forwardedArguments)
             startInfo.ArgumentList.Add(argument);
 
-        if (args[0] is "dev" or "check")
+        if (args[0] == "dev")
             startInfo.Environment[DeveloperToolsEnvironmentVariable] = "1";
         else
             startInfo.Environment.Remove(DeveloperToolsEnvironmentVariable);
