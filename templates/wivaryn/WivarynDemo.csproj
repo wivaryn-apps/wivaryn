@@ -10,7 +10,7 @@
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Wivaryn" Version="0.1.0-preview1" />
+    <PackageReference Include="Wivaryn" Version="__WIVARYN_PACKAGE_VERSION__" />
     <EmbeddedResource Include="wwwroot\index.html" LogicalName="WivarynDemo.IndexHtml" />
     <EmbeddedResource Include="wwwroot\logo.png" LogicalName="WivarynDemo.Logo" />
   </ItemGroup>
