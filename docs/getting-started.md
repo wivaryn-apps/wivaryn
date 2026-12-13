@@ -69,12 +69,11 @@ dotnet run
 
 ```powershell
 dotnet wivaryn dev
-dotnet wivaryn check
 dotnet wivaryn build -c Release
 dotnet wivaryn publish -c Release -r win-x64
 ```
 
-`dev` 调用 `dotnet watch run`，`check` 调用 `dotnet test`；`build` 和 `publish` 都调用 `dotnet publish -c Release`，默认使用模板配置的当前平台 RID，生成 NativeAOT 单文件。可传入 `-r` 指定目标 RID、`-o` 指定输出目录。`check` 运行自动化测试，不会启动模板应用；Test、UAT、Prod 部署都使用 `build` 或 `publish`。新模板在 `dev`/`check` 子进程中启用开发者工具，普通运行和发布产物默认关闭；这通过环境变量控制，并非安全隔离。
+`dev` 调用 `dotnet watch run`；`build` 和 `publish` 都调用 `dotnet publish -c Release`，默认使用模板配置的当前平台 RID，生成 NativeAOT 单文件。可传入 `-r` 指定目标 RID、`-o` 指定输出目录。Test、UAT、Prod 部署都使用 `build` 或 `publish`。新模板仅在 `dev` 子进程中启用开发者工具，普通运行和发布产物默认关闭；这通过环境变量控制，并非安全隔离。
 
 ## 3. 运行仓库示例和模板项目
 
@@ -89,7 +88,7 @@ dotnet run --project .\samples\CustomWindow\CustomWindow.csproj
 
 `CustomWindow` 示例使用 Windows 专属能力。`Standalone`、`TrayDemo` 和模板项目是跨平台的，但各平台仍需要对应的 WebView/桌面运行时。运行 NativeAOT 项目时，首次构建可能需要本机平台的 C/C++ 编译工具链。
 
-仓库示例默认启用开发者工具；新模板通过 `dotnet wivaryn dev` 或 `dotnet wivaryn check` 启用。启用开发者工具时，macOS 需要 13.3 或更高版本。各平台的打开方式和生产环境注意事项见[开发者工具](browser.md#developer-tools)。
+仓库示例默认启用开发者工具；新模板通过 `dotnet wivaryn dev` 启用。启用开发者工具时，macOS 需要 13.3 或更高版本。各平台的打开方式和生产环境注意事项见[开发者工具](browser.md#developer-tools)。
 
 ## 4. 下一步
 
