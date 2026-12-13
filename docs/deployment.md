@@ -74,7 +74,7 @@ Linux ARM64 使用 `linux-arm64`，macOS Intel 使用 `osx-x64`。RID 必须与�
 
 在 Ubuntu/Debian 系统上，运行时包通常分别为 `libwebkit2gtk-4.1-0` 和（使用托盘时）`libayatana-appindicator3-1`。开发构建还需要对应的开发包、CMake、C++ 编译器和 pkg-config。其他发行版请按包管理器查找 WebKitGTK 4.1 与 AppIndicator 运行时。
 
-> 仓库当前的原生桥接 CI 会构建 Windows x64、Linux x64、macOS x64 和 macOS arm64 资产；目前只有 Windows x64 经过实际运行验证。跨平台分发前，请在目标系统和桌面环境中自行验证。
+> Windows、macOS 和 Linux 均已经过运行验证。原生桥接 CI 会构建 Windows x64、Linux x64/arm64 和 macOS x64/arm64 资产；Linux 使用 Ubuntu 24.04 构建，macOS 使用 macOS 15 构建。CI 构建环境并非兼容系统版本的完整列表；跨平台分发前，请在目标系统和桌面环境中自行验证。
 
 ## 平台能力摘要
 
@@ -101,7 +101,7 @@ macOS 使用系统自带的 WKWebView，无需单独安装浏览器运行时。�
 
 ### Linux 无法创建 WebView
 
-确认系统安装了 WebKitGTK 4.1 运行时，并使用支持的 Linux x64 环境。Wivaryn 会尝试通过 `zenity` 或 `kdialog` 显示系统提示框；若两者均不可用，错误会写入标准错误输出。托盘初始化失败时，另外检查 AppIndicator 运行时和桌面 shell 支持情况。
+确认系统安装了 WebKitGTK 4.1 运行时，并使用支持的 Linux x64 或 ARM64 环境。Wivaryn 会尝试通过 `zenity` 或 `kdialog` 显示系统提示框；若两者均不可用，错误会写入标准错误输出。托盘初始化失败时，另外检查 AppIndicator 运行时和桌面 shell 支持情况。
 
 ### `PlatformNotSupportedException`
 
