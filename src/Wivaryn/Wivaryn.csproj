@@ -19,20 +19,28 @@
     <None Include="..\..\artifacts\native\**\wivaryn_native.dll;..\..\artifacts\native\**\libwivaryn_native.so;..\..\artifacts\native\**\libwivaryn_native.dylib" Pack="true"
           PackagePath="runtimes\%(RecursiveDir)native\%(Filename)%(Extension)" Visible="false" />
     <None Include="buildTransitive\Wivaryn.targets" Pack="true" PackagePath="buildTransitive\" />
-    <None Include="..\..\templates\wivaryn\**\*" Exclude="..\..\templates\wivaryn\WivarynDemo.csproj" Pack="true"
+    <None Include="..\..\templates\wivaryn\**\*" Exclude="..\..\templates\wivaryn\WivarynDemo.csproj;..\..\templates\wivaryn\.config\dotnet-tools.json;..\..\templates\wivaryn\obj\**;..\..\templates\wivaryn\bin\**" Pack="true"
           PackagePath="templates\wivaryn\%(RecursiveDir)%(Filename)%(Extension)" />
     <None Include="$(BaseIntermediateOutputPath)wivaryn-template\WivarynDemo.csproj" Pack="true"
           PackagePath="templates\wivaryn\" Visible="false" />
+    <None Include="$(BaseIntermediateOutputPath)wivaryn-template\dotnet-tools.json" Pack="true"
+          PackagePath="templates\wivaryn\.config\" Visible="false" />
   </ItemGroup>
   <Target Name="PrepareWivarynTemplate" BeforeTargets="_GetPackageFiles">
     <ReadLinesFromFile File="..\..\templates\wivaryn\WivarynDemo.csproj">
       <Output TaskParameter="Lines" ItemName="_WivarynTemplateLines" />
     </ReadLinesFromFile>
+    <ReadLinesFromFile File="..\..\templates\wivaryn\.config\dotnet-tools.json">
+      <Output TaskParameter="Lines" ItemName="_WivarynToolManifestLines" />
+    </ReadLinesFromFile>
     <ItemGroup>
       <_WivarynVersionedTemplate Include="@(_WivarynTemplateLines->Replace('Version=&quot;0.1.0-preview1&quot;', 'Version=&quot;$(PackageVersion)&quot;'))" />
+      <_WivarynVersionedToolManifest Include="@(_WivarynToolManifestLines->Replace('&quot;0.1.0-preview1&quot;', '&quot;$(PackageVersion)&quot;'))" />
     </ItemGroup>
     <MakeDir Directories="$(BaseIntermediateOutputPath)wivaryn-template" />
     <WriteLinesToFile File="$(BaseIntermediateOutputPath)wivaryn-template\WivarynDemo.csproj"
                       Lines="@(_WivarynVersionedTemplate)" Overwrite="true" />
+    <WriteLinesToFile File="$(BaseIntermediateOutputPath)wivaryn-template\dotnet-tools.json"
+                      Lines="@(_WivarynVersionedToolManifest)" Overwrite="true" />
   </Target>
 </Project>
