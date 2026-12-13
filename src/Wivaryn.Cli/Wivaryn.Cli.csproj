@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsAotCompatible>false</IsAotCompatible>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>wivaryn</ToolCommandName>
+    <PackageId>Wivaryn.Cli</PackageId>
+    <Description>Command-line tools for developing Wivaryn applications.</Description>
+    <RepositoryUrl>https://github.com/wivaryn/wivaryn</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Wivaryn.Tests" />
+    <None Include="..\..\artifacts\native-devtools\**\libwivaryn_macos_devtools.dylib"
+          Link="native\%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
