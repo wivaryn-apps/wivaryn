@@ -63,8 +63,17 @@ jobs:
           cmake -S native -B "artifacts/build/${{ matrix.rid }}" \
             -DCMAKE_BUILD_TYPE=Release \
             "-DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }}" \
-            "-DWB_OUTPUT_DIR=$GITHUB_WORKSPACE/artifacts/native/${{ matrix.rid }}"
+            "-DWB_OUTPUT_DIR=$GITHUB_WORKSPACE/artifacts/native/${{ matrix.rid }}" \
+            -DWIVARYN_BUILD_MACOS_DEVTOOLS=ON \
+            "-DWB_DEVTOOLS_OUTPUT_DIR=$GITHUB_WORKSPACE/artifacts/native-devtools/${{ matrix.rid }}"
           cmake --build "artifacts/build/${{ matrix.rid }}" --config Release
+          devtools_strings="$(strings "artifacts/native-devtools/${{ matrix.rid }}/libwivaryn_macos_devtools.dylib")"
+          grep -Fq '_inspector' <<< "$devtools_strings"
+          bridge_strings="$(strings "artifacts/native/${{ matrix.rid }}/libwivaryn_native.dylib")"
+          if grep -Fq '_inspector' <<< "$bridge_strings"; then
+            echo "Production bridge contains the private inspector API." >&2
+            exit 1
+          fi
 
       - name: Build Linux native bridge
         if: matrix.platform == 'linux'
@@ -81,6 +90,14 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - uses: actions/upload-artifact@v4
+        if: matrix.platform == 'macos'
+        with:
+          name: devtools-${{ matrix.rid }}
+          path: artifacts/native-devtools/
+          if-no-files-found: error
+          retention-days: 7
+
   pack:
     name: Pack and verify NuGet
     runs-on: ubuntu-24.04
@@ -90,7 +107,9 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.400
+          dotnet-version: |
+            8.0.x
+            10.0.400
 
       - uses: actions/download-artifact@v4
         with:
@@ -98,13 +117,21 @@ jobs:
           path: artifacts/native
           merge-multiple: true
 
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: devtools-*
+          path: artifacts/native-devtools
+          merge-multiple: true
+
       - name: Pack NuGet package
-        run: dotnet pack src/Wivaryn/Wivaryn.csproj --configuration Release --output artifacts/packages
+        run: |
+          dotnet pack src/Wivaryn/Wivaryn.csproj --configuration Release --output artifacts/packages
+          dotnet pack src/Wivaryn.Cli/Wivaryn.Cli.csproj --configuration Release --output artifacts/packages
 
       - name: Verify native assets in package
         shell: bash
         run: |
-          package="$(find artifacts/packages -maxdepth 1 -name 'Wivaryn.*.nupkg' -print -quit)"
+          package="$(find artifacts/packages -maxdepth 1 -name 'Wivaryn.*.nupkg' ! -name 'Wivaryn.Cli.*.nupkg' -print -quit)"
           test -n "$package"
           entries="$(unzip -Z1 "$package")"
           grep -Fxq 'lib/net8.0/Wivaryn.dll' <<< "$entries"
@@ -115,8 +142,38 @@ jobs:
           grep -Fxq 'runtimes/osx-x64/native/libwivaryn_native.dylib' <<< "$entries"
           grep -Fxq 'runtimes/osx-arm64/native/libwivaryn_native.dylib' <<< "$entries"
           grep -Fxq 'templates/wivaryn/wwwroot/logo.png' <<< "$entries"
+          if grep -Fq 'libwivaryn_macos_devtools' <<< "$entries"; then
+            echo "Production package must not include the development inspector." >&2
+            exit 1
+          fi
           nuspec="$(unzip -p "$package" '*.nuspec')"
           grep -Fq '<icon>templates/wivaryn/wwwroot/logo.png</icon>' <<< "$nuspec"
+          cli_package="$(find artifacts/packages -maxdepth 1 -name 'Wivaryn.Cli.*.nupkg' -print -quit)"
+          test -n "$cli_package"
+          cli_entries="$(unzip -Z1 "$cli_package")"
+          grep -Fxq 'tools/net8.0/any/DotnetToolSettings.xml' <<< "$cli_entries"
+          grep -Fxq 'tools/net8.0/any/native/osx-x64/libwivaryn_macos_devtools.dylib' <<< "$cli_entries"
+          grep -Fxq 'tools/net8.0/any/native/osx-arm64/libwivaryn_macos_devtools.dylib' <<< "$cli_entries"
+
+      - name: Verify project-local CLI restore
+        shell: bash
+        env:
+          DOTNET_CLI_HOME: ${{ runner.temp }}/wivaryn-cli-home
+          NUGET_PACKAGES: ${{ runner.temp }}/wivaryn-cli-packages
+          DOTNET_CLI_TELEMETRY_OPTOUT: 1
+        run: |
+          package="$(find "$GITHUB_WORKSPACE/artifacts/packages" -maxdepth 1 -name 'Wivaryn.*.nupkg' ! -name 'Wivaryn.Cli.*.nupkg' -print -quit)"
+          test -n "$package"
+          work="$RUNNER_TEMP/wivaryn-template-check"
+          mkdir -p "$work"
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' \
+            '<configuration><packageSources><clear />' \
+            "<add key=\"local\" value=\"$GITHUB_WORKSPACE/artifacts/packages\" />" \
+            '</packageSources></configuration>' > "$work/NuGet.Config"
+          dotnet new install "$package"
+          printf 'y\n' | dotnet new wivaryn -n Probe -o "$work/project" --no-update-check
+          cd "$work/project"
+          dotnet wivaryn --help
 
       - uses: actions/upload-artifact@v4
         with:
