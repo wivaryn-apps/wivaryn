@@ -55,10 +55,10 @@ Wivaryn 在浏览器后端初始化失败时会自动调用该接口；普通导
 
 ### 开发者工具 {#developer-tools}
 
-`EnableDeveloperTools` 在库中默认关闭，须在创建 `BrowserView` 时设置为 `true`。仓库示例已启用；模板通过 `WIVARYN_DEVELOPER_TOOLS=1` 启用，由 `dotnet wivaryn dev` 设置到子进程。普通运行和发布产物默认关闭。生产应用建议关闭此选项。
+`EnableDeveloperTools` 在库中默认关闭，须在创建 `BrowserView` 时设置为 `true`。仓库示例已启用；新模板的 Debug 构建默认启用，包括 Visual Studio F5 和默认的 `dotnet run`。Release 默认关闭，但设置 `WIVARYN_DEVELOPER_TOOLS=1` 时仍会启用；`dotnet wivaryn dev` 会为子进程设置此变量。这不是安全隔离，生产应用建议关闭此选项。
 
 - Windows：在 WebView 中按 `F12` 或 `Ctrl+Shift+I`；启用默认右键菜单时也可选择“检查”。
-- Linux：使用 `dotnet wivaryn dev`，在 WebView 中按 `Ctrl+Shift+I` 打开检查器。启用默认右键菜单后，也可尝试选择“Inspect Element”（检查元素）；菜单内容取决于 WebKitGTK 和点击的位置。
+- Linux：在 WebView 中按 `Ctrl+Shift+I` 打开检查器。启用默认右键菜单后，也可尝试选择“Inspect Element”（检查元素）；菜单内容取决于 WebKitGTK 和点击的位置。
 - macOS：启用开发者工具需要 macOS 13.3 或更高版本，否则创建窗口会失败。使用 `dotnet wivaryn dev` 时，在 WebView 中按 `Command+Option+I` 切换检查器。也可在 Safari 设置的“高级”中启用开发者功能，再从 Safari 的“开发”菜单中选择本机及应用的 WebView。
 
 macOS 应用内快捷键通过 CLI 单独提供的开发专用原生库调用 WebKit 私有 API。该库不包含在 Wivaryn 应用运行库或默认发布资产中；不要将其加入 App Store 发布物。Safari 检查方式使用公开 API。应用的签名、沙盒及 App Store 审核仍需自行验证。
