@@ -6,6 +6,61 @@ namespace Wivaryn.Tests;
 
 public sealed class CliTests
 {
+    [Theory]
+    [InlineData("GTK_PATH")]
+    [InlineData("GTK_EXE_PREFIX")]
+    [InlineData("GTK_IM_MODULE_FILE")]
+    [InlineData("GIO_MODULE_DIR")]
+    public void LinuxDevelopmentRemovesSnapOverridesWhenOriginalWasEmpty(string variable)
+    {
+        var info = new System.Diagnostics.ProcessStartInfo("dotnet");
+        info.Environment.Clear();
+        info.Environment[variable] = "/snap/code/276/usr";
+        info.Environment[variable + "_VSCODE_SNAP_ORIG"] = "";
+
+        Program.ConfigureLinuxDevelopmentEnvironment(info);
+
+        Assert.False(info.Environment.ContainsKey(variable));
+    }
+
+    [Theory]
+    [InlineData("GTK_PATH")]
+    [InlineData("GTK_EXE_PREFIX")]
+    [InlineData("GTK_IM_MODULE_FILE")]
+    [InlineData("GIO_MODULE_DIR")]
+    public void LinuxDevelopmentRestoresOriginalModuleConfiguration(string variable)
+    {
+        var info = new System.Diagnostics.ProcessStartInfo("dotnet");
+        info.Environment.Clear();
+        info.Environment[variable] = "/snap/code/276/usr";
+        info.Environment[variable + "_VSCODE_SNAP_ORIG"] = "/custom/modules";
+
+        Program.ConfigureLinuxDevelopmentEnvironment(info);
+
+        Assert.Equal("/custom/modules", info.Environment[variable]);
+    }
+
+    [Fact]
+    public void LinuxDevelopmentPreservesEnvironmentWithoutMatchingSnapMarkers()
+    {
+        var info = new System.Diagnostics.ProcessStartInfo("dotnet");
+        info.Environment.Clear();
+        info.Environment["GTK_PATH"] = "/custom/gtk";
+        info.Environment["GIO_MODULE_DIR"] = "/custom/gio";
+        info.Environment["LD_LIBRARY_PATH"] = "/custom/lib";
+        info.Environment[Program.DeveloperToolsEnvironmentVariable] = "1";
+        info.Environment["UNRELATED_VSCODE_SNAP_ORIG"] = "";
+
+        Program.ConfigureLinuxDevelopmentEnvironment(info);
+
+        Assert.Equal("/custom/gtk", info.Environment["GTK_PATH"]);
+        Assert.Equal("/custom/gio", info.Environment["GIO_MODULE_DIR"]);
+        Assert.Equal("/custom/lib", info.Environment["LD_LIBRARY_PATH"]);
+        Assert.Equal("1", info.Environment[Program.DeveloperToolsEnvironmentVariable]);
+        Assert.False(info.Environment.ContainsKey("GTK_EXE_PREFIX"));
+        Assert.False(info.Environment.ContainsKey("GTK_IM_MODULE_FILE"));
+    }
+
     [Fact]
     public void DevCommandEnablesToolsAndForwardsArguments()
     {
