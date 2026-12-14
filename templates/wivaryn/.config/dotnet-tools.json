@@ -1,10 +1,5 @@
 {
   "version": 1,
   "isRoot": true,
-  "tools": {
-    "wivaryn.cli": {
-      "version": "__WIVARYN_CLI_VERSION__",
-      "commands": [ "wivaryn" ]
-    }
-  }
+  "tools": {}
 }

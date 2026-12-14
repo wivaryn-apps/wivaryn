@@ -23,16 +23,16 @@
   },
   "postActions": [
     {
-      "description": "Restore the project-local Wivaryn CLI tool.",
+      "description": "Install the latest project-local Wivaryn CLI tool (including prereleases).",
       "actionId": "3A7C4B45-1F5D-4A30-959A-51B88E82B5D2",
       "args": {
         "executable": "dotnet",
-        "args": "tool restore",
+        "args": "tool install Wivaryn.Cli --local --prerelease",
         "redirectStandardOutput": false,
         "redirectStandardError": false
       },
       "manualInstructions": [
-        { "text": "Run 'dotnet tool restore' in the generated project directory." }
+        { "text": "Run 'dotnet tool install Wivaryn.Cli --local --prerelease' in the generated project directory." }
       ],
       "continueOnError": false
     }
