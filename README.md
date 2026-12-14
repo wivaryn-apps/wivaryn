@@ -168,7 +168,7 @@ using var browser = new BrowserView(new BrowserOptions
 
 ![CustomWindow 示例截图](https://raw.githubusercontent.com/wivaryn/wivaryn/main/docs/images/CustomWindow.png)
 
-示例项目通过 NuGet 包 `Wivaryn` 引用库及原生桥接资产，具体版本以项目文件为准。新包发布后，不需要先在仓库中构建桥接库。
+示例项目通过 NuGet 包 `Wivaryn` 引用库及原生桥接资产，仓库内的版本由 `Directory.Build.props` 统一指定。新包发布后，不需要先在仓库中构建桥接库；版本尚未发布时，需要配置包含该版本的本地包源。
 
 然后运行示例：
 
