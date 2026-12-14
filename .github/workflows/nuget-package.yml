@@ -167,24 +167,31 @@ jobs:
           grep -Fq '<projectUrl>https://wivaryn.github.io/wivaryn/</projectUrl>' <<< "$cli_nuspec"
           grep -Fq 'https://github.com/wivaryn/wivaryn' <<< "$cli_nuspec"
 
-      - name: Verify project-local CLI restore
+      - name: Verify latest project-local CLI installation
         shell: bash
         env:
           DOTNET_CLI_HOME: ${{ runner.temp }}/wivaryn-cli-home
           NUGET_PACKAGES: ${{ runner.temp }}/wivaryn-cli-packages
           DOTNET_CLI_TELEMETRY_OPTOUT: 1
+          WIVARYN_TEST_CLI_VERSION: 999.0.0-preview.1
         run: |
           package="$(find "$GITHUB_WORKSPACE/artifacts/packages" -maxdepth 1 -name 'Wivaryn.*.nupkg' ! -name 'Wivaryn.Cli.*.nupkg' -print -quit)"
           test -n "$package"
           work="$RUNNER_TEMP/wivaryn-template-check"
-          mkdir -p "$work"
+          mkdir -p "$work/feed"
+          cp "$GITHUB_WORKSPACE"/artifacts/packages/Wivaryn.Cli.*.nupkg "$work/feed/"
+          # A CLI published after the template must be selected without repacking Wivaryn.
+          dotnet pack src/Wivaryn.Cli/Wivaryn.Cli.csproj --configuration Release \
+            "-p:WivarynCliVersion=$WIVARYN_TEST_CLI_VERSION" --output "$work/feed"
           printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' \
             '<configuration><packageSources><clear />' \
-            "<add key=\"local\" value=\"$GITHUB_WORKSPACE/artifacts/packages\" />" \
+            "<add key=\"local\" value=\"$work/feed\" />" \
             '</packageSources></configuration>' > "$work/NuGet.Config"
           dotnet new install "$package"
           printf 'y\n' | dotnet new wivaryn -n Probe -o "$work/project" --no-update-check
           cd "$work/project"
+          python3 -c 'import json, os; m = json.load(open(".config/dotnet-tools.json")); assert m["tools"]["wivaryn.cli"]["version"] == os.environ["WIVARYN_TEST_CLI_VERSION"], m'
+          dotnet tool restore --configfile "$work/NuGet.Config"
           dotnet wivaryn --help
 
       - uses: actions/upload-artifact@v4
