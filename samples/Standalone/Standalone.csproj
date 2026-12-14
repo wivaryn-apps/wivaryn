@@ -6,6 +6,6 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Wivaryn" Version="0.1.0-preview3" />
+    <PackageReference Include="Wivaryn" Version="$(WivarynSamplePackageVersion)" />
   </ItemGroup>
 </Project>
