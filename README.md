@@ -100,9 +100,11 @@ dotnet publish ./MyWivarynApp.csproj -c Release -r osx-x64 -o ./publish/osx-x64
 
 Windows 目标机必须有 Microsoft Edge WebView2 Runtime；macOS 使用系统自带的 WKWebView，无需额外安装；Linux 运行前需安装 WebKitGTK 4.1，使用系统托盘时还需要 AppIndicator 运行时。
 
+Ubuntu 上若出现 `/snap/core20/.../libpthread.so.0` 与 `GLIBC_PRIVATE` 错误，说明 WebKit 子进程加载了不兼容的 Snap 库；虚拟机中还可能出现 DRI2/DRI3 渲染警告。处理步骤见[Linux / Ubuntu 启动排障](docs/getting-started.md#linux-ubuntu-startup)。
+
 ## 命令行工具
 
-新模板包含项目本地 `Wivaryn.Cli` 工具清单。创建项目时，确认运行 `dotnet tool restore` 后，工具会从配置的 NuGet 源恢复；如果拒绝或恢复失败，项目仍会生成，可进入项目目录后手动运行 `dotnet tool restore`。发布时需先发布同版本的 `Wivaryn.Cli`，再发布 `Wivaryn`。
+创建项目时，确认安装 Wivaryn CLI，即可使用以下命令。Visual Studio 用户也可以直接按 F5 运行，不需要安装 CLI。手动安装和更新方法见[快速开始](docs/getting-started.md#command-line-tools)。
 
 ```powershell
 dotnet wivaryn dev
@@ -110,7 +112,7 @@ dotnet wivaryn build -c Release
 dotnet wivaryn publish -c Release -r win-x64
 ```
 
-`dev` 调用 `dotnet watch run`；`build` 和 `publish` 都调用 `dotnet publish -c Release`，并默认使用模板项目配置的当前平台 RID，生成 NativeAOT 单文件。可显式传入 `-r` 选择目标 RID 和 `-o` 指定输出目录。部署到 Test、UAT 或 Prod 环境时使用 `build` 或 `publish`。新模板仅在 `dev` 子进程中默认启用开发者工具；直接使用 `dotnet run` 或运行发布产物时默认关闭。工具需要 .NET 8 运行时以及与项目匹配的 .NET SDK。
+`dev` 调用 `dotnet watch run`；`build` 和 `publish` 都调用 `dotnet publish -c Release`，并默认使用模板项目配置的当前平台 RID，生成 NativeAOT 单文件。可显式传入 `-r` 选择目标 RID 和 `-o` 指定输出目录。部署到 Test、UAT 或 Prod 环境时使用 `build` 或 `publish`。新模板的 Debug 构建默认启用开发者工具，Release 默认关闭。工具需要 .NET 8 运行时以及与项目匹配的 .NET SDK。
 
 跨平台原生消息框由 `NativeMessageBox` 提供。浏览器后端无法初始化时，框架会自动显示错误提示；Linux 桌面提示依赖 `zenity` 或 `kdialog`，无可用图形提示工具时错误会写入标准错误输出。
 
@@ -140,7 +142,7 @@ using var browser = new BrowserView(new BrowserOptions
 
 示例源码位于 [`samples`](https://github.com/wivaryn/wivaryn/tree/main/samples)，模板项目位于 [`templates/wivaryn`](https://github.com/wivaryn/wivaryn/tree/main/templates/wivaryn)：
 
-仓库示例默认启用开发者工具；新模板通过 `dotnet wivaryn dev` 启用。Windows 可按 `F12` 或 `Ctrl+Shift+I`；Linux 在 `dev` 中可按 `Ctrl+Shift+I`；macOS 13.3 或更高版本可在 `dev` 中按 `Command+Option+I`，也可使用 Safari 的“开发”菜单。macOS 快捷键使用 CLI 自带的开发专用私有 API，不属于正式应用资产；生产应用建议关闭开发者工具。详细步骤见[开发者工具文档](https://wivaryn.github.io/wivaryn/browser/#developer-tools)。
+仓库示例和新模板的 Debug 构建默认启用开发者工具。Windows 可按 `F12` 或 `Ctrl+Shift+I`；Linux 可按 `Ctrl+Shift+I`；macOS 13.3 或更高版本可使用 Safari 的“开发”菜单，`dev` 中还可按 `Command+Option+I`。macOS 快捷键使用 CLI 自带的开发专用私有 API，不属于正式应用资产；生产应用建议关闭开发者工具。详细步骤见[开发者工具文档](https://wivaryn.github.io/wivaryn/browser/#developer-tools)。
 
 | 示例 | 内容 |
 |---|---|
