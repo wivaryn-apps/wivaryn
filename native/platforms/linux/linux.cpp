@@ -161,7 +161,7 @@ static void* create_browser(void* parent, const char* application_id, const char
             return nullptr;
         }), state.get());
     webkit_settings_set_enable_developer_extras(webkit_web_view_get_settings(state->view), developer_tools != 0);
-    if (developer_tools && g_strcmp0(g_getenv("WIVARYN_DEVELOPER_TOOLS"), "1") == 0) {
+    if (developer_tools) {
         g_signal_connect(state->view, "key-press-event",
             G_CALLBACK(+[](GtkWidget* widget, GdkEventKey* event, gpointer) -> gboolean {
                 const auto modifiers = event->state & gtk_accelerator_get_default_mod_mask();
