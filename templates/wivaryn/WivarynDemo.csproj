@@ -7,10 +7,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PublishAot>true</PublishAot>
+    <WivarynSamplePackageVersion Condition="'$(WivarynSamplePackageVersion)' == ''">__WIVARYN_PACKAGE_VERSION__</WivarynSamplePackageVersion>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Wivaryn" Version="__WIVARYN_PACKAGE_VERSION__" />
+    <PackageReference Include="Wivaryn" Version="$(WivarynSamplePackageVersion)" />
     <EmbeddedResource Include="wwwroot\index.html" LogicalName="WivarynDemo.IndexHtml" />
     <EmbeddedResource Include="wwwroot\logo.png" LogicalName="WivarynDemo.Logo" />
   </ItemGroup>
