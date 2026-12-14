@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>12</LangVersion>
     <Version>0.1.0-preview4</Version>
+    <WivarynSamplePackageVersion>$(Version)</WivarynSamplePackageVersion>
     <WivarynCliVersion>0.1.0-preview3</WivarynCliVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsAotCompatible>true</IsAotCompatible>
