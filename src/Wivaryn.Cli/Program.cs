@@ -58,6 +58,8 @@ internal static class Program
         {
             startInfo.ArgumentList.Add("watch");
             startInfo.ArgumentList.Add("run");
+            if (OperatingSystem.IsLinux())
+                ConfigureLinuxDevelopmentEnvironment(startInfo);
         }
         else
         {
@@ -82,6 +84,22 @@ internal static class Program
             startInfo.Environment.Remove(DeveloperToolsEnvironmentVariable);
 
         return startInfo;
+    }
+
+    internal static void ConfigureLinuxDevelopmentEnvironment(ProcessStartInfo startInfo)
+    {
+        string[] variables = ["GTK_PATH", "GTK_EXE_PREFIX", "GTK_IM_MODULE_FILE", "GIO_MODULE_DIR"];
+        foreach (string variable in variables)
+        {
+            // Snap VS Code records the environment from before its GTK/GIO overrides.
+            if (!startInfo.Environment.TryGetValue(variable + "_VSCODE_SNAP_ORIG", out string? original))
+                continue;
+
+            if (string.IsNullOrEmpty(original))
+                startInfo.Environment.Remove(variable);
+            else
+                startInfo.Environment[variable] = original;
+        }
     }
 
     internal static string? ConfigureMacDeveloperTools(ProcessStartInfo startInfo, string baseDirectory, Architecture architecture)

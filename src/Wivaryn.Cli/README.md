@@ -11,8 +11,10 @@ dotnet wivaryn publish
 - `dev` runs `dotnet watch run`.
 - `build` and `publish` produce a Release NativeAOT single-file application. The generated template defaults to the current SDK platform; pass `-r` to select a target RID or `-o` to choose the output directory.
 
-The CLI is installed as a local .NET tool through the generated project's `.config/dotnet-tools.json` manifest. Restore it with `dotnet tool restore`.
+New projects install the latest CLI (including prereleases) with `dotnet tool install Wivaryn.Cli --local --prerelease` after confirmation. The selected version is saved in `.config/dotnet-tools.json`; commit that manifest so teammates and CI can restore the same version with `dotnet tool restore`. Upgrade existing projects explicitly with `dotnet tool update Wivaryn.Cli --local --prerelease`. CLI releases are independent of the Wivaryn application package, and `dev` does not check for updates.
 
 macOS development builds include a separate inspector helper used by `Command+Option+I`. It is not part of the application package and must not be added to App Store builds.
+
+On Linux, `dev` restores `GTK_PATH`, `GTK_EXE_PREFIX`, `GTK_IM_MODULE_FILE`, and `GIO_MODULE_DIR` from their matching `_VSCODE_SNAP_ORIG` markers when launched from Snap VS Code. Empty originals are removed from the child environment, preventing the system WebKitGTK processes from loading Snap GTK/GIO modules. Unmarked variables, the parent terminal, and `build`/`publish` are unchanged.
 
 Documentation: https://wivaryn.github.io/wivaryn/
