@@ -63,9 +63,9 @@ dotnet run
 
 模板创建的项目会将前端文件作为程序集资源嵌入，并配置为 NativeAOT 应用。修改网页后重新运行即可验证界面。
 
-### 使用命令行工具
+### 使用命令行工具 {#command-line-tools}
 
-新模板包含项目本地 `Wivaryn.Cli` 工具清单。两个包发布到 NuGet 后，创建项目时确认运行 `dotnet tool restore` 即可恢复工具；若拒绝或恢复失败，项目仍会生成，请在项目目录手动运行 `dotnet tool restore`。工具需要 .NET 8 运行时及项目所需 SDK：
+创建项目时确认安装 Wivaryn CLI，即可在项目目录使用以下命令。Visual Studio 用户也可以直接按 F5 运行，不需要安装 CLI。CLI 需要 .NET 8 运行时及项目所需 SDK：
 
 ```powershell
 dotnet wivaryn dev
@@ -73,7 +73,19 @@ dotnet wivaryn build -c Release
 dotnet wivaryn publish -c Release -r win-x64
 ```
 
-`dev` 调用 `dotnet watch run`；`build` 和 `publish` 都调用 `dotnet publish -c Release`，默认使用模板配置的当前平台 RID，生成 NativeAOT 单文件。可传入 `-r` 指定目标 RID、`-o` 指定输出目录。Test、UAT、Prod 部署都使用 `build` 或 `publish`。新模板仅在 `dev` 子进程中启用开发者工具，普通运行和发布产物默认关闭；这通过环境变量控制，并非安全隔离。
+`dev` 调用 `dotnet watch run`；`build` 和 `publish` 都调用 `dotnet publish -c Release`，默认使用模板配置的当前平台 RID，生成 NativeAOT 单文件。可传入 `-r` 指定目标 RID、`-o` 指定输出目录。Test、UAT、Prod 部署都使用 `build` 或 `publish`。新模板的 Debug 构建默认启用开发者工具，Release 默认关闭；这不是安全隔离。
+
+如果创建项目时未安装 CLI，可在项目目录手动安装；已安装时可按需更新：
+
+```powershell
+# 手动安装（包含预览版）
+dotnet tool install Wivaryn.Cli --local --prerelease
+
+# 更新
+dotnet tool update Wivaryn.Cli --local --prerelease
+```
+
+检出已有项目后，可运行 `dotnet tool restore` 恢复项目指定的 CLI 版本。
 
 ## 3. 运行仓库示例和模板项目
 
@@ -88,7 +100,7 @@ dotnet run --project .\samples\CustomWindow\CustomWindow.csproj
 
 `CustomWindow` 示例使用 Windows 专属能力。`Standalone`、`TrayDemo` 和模板项目是跨平台的，但各平台仍需要对应的 WebView/桌面运行时。运行 NativeAOT 项目时，首次构建可能需要本机平台的 C/C++ 编译工具链。
 
-仓库示例默认启用开发者工具；新模板通过 `dotnet wivaryn dev` 启用。启用开发者工具时，macOS 需要 13.3 或更高版本。各平台的打开方式和生产环境注意事项见[开发者工具](browser.md#developer-tools)。
+仓库示例和新模板的 Debug 构建默认启用开发者工具。启用开发者工具时，macOS 需要 13.3 或更高版本。各平台的打开方式和生产环境注意事项见[开发者工具](browser.md#developer-tools)。
 
 ## 4. 下一步
 
@@ -114,3 +126,58 @@ dotnet new install 'Wivaryn::*-*'
 ### Windows 上创建窗口失败
 
 确认程序运行在 STA 线程，并安装 Microsoft Edge WebView2 Runtime。模板入口点已经包含 `[STAThread]`。
+
+### Linux / Ubuntu 启动排障 {#linux-ubuntu-startup}
+
+#### WebKit 报 `GLIBC_PRIVATE` / `__libc_pthread_init`
+
+如果日志同时出现系统的 `WebKitNetworkProcess` 和 `/snap/core20/current/.../libpthread.so.0`，说明 WebKit 子进程加载了 Snap 中的 `libpthread`，与系统 glibc 不兼容。随后出现的 `WebKit encountered an internal error` 是网络子进程退出后的错误，不代表应用没有编译成功。
+
+即使 .NET 安装在 `~/.dotnet` 而不是 Snap 中，Snap 版 VS Code 的终端仍可能通过 `GTK_PATH`、`GTK_EXE_PREFIX`、`GTK_IM_MODULE_FILE` 或 `GIO_MODULE_DIR` 注入 Snap 模块路径；只清除 `LD_LIBRARY_PATH` / `LD_PRELOAD` 不一定能解决。
+
+CLI 的 Linux `dev` 启动逻辑会根据上述变量对应的 `_VSCODE_SNAP_ORIG` 标记恢复原值；原值为空时仅从子进程环境移除该变量。没有对应标记的变量保持不变，不修改当前终端、`build` 或 `publish` 的环境。此修复需要包含该改动的 CLI 版本，仅更新 `Wivaryn` 应用包不会更新已安装的 CLI。
+
+尚未使用包含修复的 CLI、且确认上述四个变量由 Snap VS Code 注入时，可在同一项目目录临时验证完整的 `dev` 流程：
+
+```bash
+env -u GTK_PATH -u GTK_EXE_PREFIX -u GTK_IM_MODULE_FILE -u GIO_MODULE_DIR \
+  dotnet wivaryn dev
+```
+
+如果仍失败，继续检查：
+
+1. 关闭当前运行，从 Ubuntu 系统终端启动，不要使用 Snap 版 IDE 的集成终端。
+2. 检查 `command -v dotnet` 和 `readlink -f "$(command -v dotnet)"`。如果 SDK 来自 `/snap/`，请改用非 Snap 安装的 .NET SDK，并确认当前终端选择的是该 SDK。
+3. 如果仍继承了动态库环境变量，可在项目目录中仅对本次启动移除它们：
+
+   ```bash
+   env -u LD_LIBRARY_PATH -u LD_PRELOAD dotnet wivaryn dev
+   ```
+
+不要删除、替换或软链接系统/Snap 中的 `libc`、`libpthread`，也不要通过禁用 WebKit 沙箱处理此问题。如果清理后仍报错，请提供 Ubuntu 版本、`dotnet --info` 以及以下环境检查结果（分享前检查并隐藏敏感信息）：
+
+```bash
+printenv | grep -E '^(LD_|SNAP|GTK_|GIO_|LIBGL_|WEBKIT_)'
+```
+
+#### 虚拟机出现 DRI2 / DRI3 或 `No 3D enabled`
+
+这些是显卡加速相关警告，与上面的 glibc 冲突不同；应先解决库冲突。可检查虚拟机的 3D 加速和来宾图形驱动。如果仍有渲染失败或空白窗口，可临时尝试软件渲染：
+
+```bash
+env -u LD_LIBRARY_PATH -u LD_PRELOAD \
+  LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 \
+  dotnet wivaryn dev
+```
+
+该设置仅用于本次启动排障，软件渲染可能降低性能，不建议未经验证就设为全局环境变量。
+
+#### `PublishAot` 导致不支持 Hot Reload
+
+模板默认启用 NativeAOT。`dotnet watch` 提示不能热重载、修改后将重启应用，不是此次崩溃的原因。需要在开发时关闭 AOT 限制，可运行：
+
+```bash
+dotnet wivaryn dev -p:PublishAot=false
+```
+
+该参数只影响本次命令，不改变项目的 NativeAOT 发布配置；可热重载的修改类型仍取决于 .NET 的支持范围。
