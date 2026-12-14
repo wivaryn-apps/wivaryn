@@ -57,6 +57,7 @@ Wivaryn 在浏览器后端初始化失败时会自动调用该接口；普通导
 
 
 - Windows：在 WebView 中按 `F12` 或 `Ctrl+Shift+I`；启用默认右键菜单时也可选择“检查”。
+- Linux：在 WebView 中按 `Ctrl+Shift+I` 打开检查器。启用默认右键菜单后，也可尝试选择“Inspect Element”（检查元素）；菜单内容取决于 WebKitGTK 和点击的位置。
 
 
 TrayDemo 示例启用了默认右键菜单，其他仓库示例和应用模板默认设置 `EnableDefaultContextMenu = false`。若要使用右键菜单中的检查入口，请在 `BrowserOptions` 中将其设为 `true`；同时需启用 `EnableDeveloperTools` 并重新编译运行。
