@@ -6,15 +6,10 @@
     <BrowserNativeLibraryName Condition="$(BrowserNativeRid.StartsWith('osx-'))">libwivaryn_native.dylib</BrowserNativeLibraryName>
     <BrowserNativeLibraryName Condition="$(BrowserNativeRid.StartsWith('linux-'))">libwivaryn_native.so</BrowserNativeLibraryName>
   </PropertyGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' != 'WebView2Sdk' And '$(MSBuildProjectName)' != 'WivarynDemo' And '$(MSBuildProjectName)' != 'Wivaryn.Cli'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'WebView2Sdk' And '$(MSBuildProjectName)' != 'WivarynDemo' And '$(MSBuildProjectName)' != 'Wivaryn.Cli' And '$(MSBuildProjectName)' != 'Standalone' And '$(MSBuildProjectName)' != 'TrayDemo' And '$(MSBuildProjectName)' != 'CustomWindow'">
     <None Include="$(MSBuildThisFileDirectory)artifacts\native\$(BrowserNativeRid)\$(BrowserNativeLibraryName)" Condition="Exists('$(MSBuildThisFileDirectory)artifacts\native\$(BrowserNativeRid)\$(BrowserNativeLibraryName)')" Link="%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
-  <Target Name="VerifyBrowserNativeAssets" BeforeTargets="ComputeFilesToPublish"
-          Condition="'$(MSBuildProjectName)' == 'Standalone' Or '$(MSBuildProjectName)' == 'TrayDemo'">
-    <Error Condition="'$(BrowserNativeLibraryName)' == '' Or !Exists('$(MSBuildThisFileDirectory)artifacts\native\$(BrowserNativeRid)\$(BrowserNativeLibraryName)')"
-           Text="Missing native bridge for $(BrowserNativeRid). Run scripts/build-native for the target platform before publishing." />
-  </Target>
   <Target Name="VerifyBrowserPackageAssets" BeforeTargets="GenerateNuspec"
           Condition="'$(MSBuildProjectName)' == 'Wivaryn'">
     <ItemGroup>
