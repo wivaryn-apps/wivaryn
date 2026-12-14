@@ -4,8 +4,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>12</LangVersion>
-    <Version>0.1.0-preview3</Version>
-    <WivarynCliVersion>0.1.0-preview2</WivarynCliVersion>
+    <Version>0.1.0-preview4</Version>
+    <WivarynCliVersion>0.1.0-preview3</WivarynCliVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsAotCompatible>true</IsAotCompatible>
     <BaseOutputPath Condition="'$(BaseOutputPath)' == ''">$(MSBuildThisFileDirectory)output\$(MSBuildProjectName)\</BaseOutputPath>
