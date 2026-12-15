@@ -34,8 +34,10 @@ Linux 和 macOS 使用 bash/zsh 时，命令如下：
 
 ```bash
 dotnet new install 'Wivaryn::*-*'
-dotnet new wivaryn -n MyWivarynApp -o ./MyWivarynApp
+dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp
 ```
+
+`MyWivarynApp` 和 `./MyWivarynApp` 都表示当前目录下的普通目录。bash/zsh 中不要使用未加引号的 `.\MyWivarynApp`，否则可能创建隐藏目录 `.MyWivarynApp`；可用 `ls -a` 查看。
 
 已有项目可以在项目目录中添加或更新到最新兼容版本（包含预览版）：
 
@@ -56,9 +58,9 @@ dotnet new wivaryn -n MyWivarynApp -o .\MyWivarynApp --framework net11.0
 Linux/macOS 下同样可以使用 `--framework`，例如：
 
 ```bash
-dotnet new wivaryn -n MyWivarynApp -o ./MyWivarynApp --framework net9.0
-dotnet new wivaryn -n MyWivarynApp -o ./MyWivarynApp --framework net10.0
-dotnet new wivaryn -n MyWivarynApp -o ./MyWivarynApp --framework net11.0
+dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net9.0
+dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net10.0
+dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net11.0
 ```
 
 进入项目目录后，可直接运行或编译：
