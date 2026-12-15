@@ -12,14 +12,16 @@ internal static class Program
     {
         if (args.Length == 0 || args[0] is "-h" or "--help")
         {
-            Console.WriteLine("Usage: wivaryn <dev|build|publish> [dotnet arguments]");
+            Console.WriteLine("Usage: dotnet wivaryn <dev|build|publish> [dotnet arguments]");
+            Console.WriteLine("   or: dotnet tool run wivaryn <dev|build|publish> [dotnet arguments]");
+            Console.WriteLine("Example: dotnet wivaryn dev");
             return args.Length == 0 ? 1 : 0;
         }
 
         ProcessStartInfo? startInfo = CreateStartInfo(args);
         if (startInfo is null)
         {
-            Console.Error.WriteLine($"Unknown command: {args[0]}. Use wivaryn --help.");
+            Console.Error.WriteLine($"Unknown command: {args[0]}. Use dotnet wivaryn --help.");
             return 1;
         }
 
