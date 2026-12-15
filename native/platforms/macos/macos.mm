@@ -10,8 +10,6 @@ struct Browser;
 using DeveloperToolsShortcut = const char* (*)(void*);
 @interface WBWebView : WKWebView
 @property(nonatomic, assign) BOOL defaultContextMenuEnabled;
-@property(nonatomic, assign) Browser* shortcutOwner;
-@property(nonatomic, assign) DeveloperToolsShortcut developerToolsShortcut;
 @end
 
 @interface WBDelegate : NSObject <WKScriptMessageHandler, WKNavigationDelegate, NSWindowDelegate>
@@ -28,12 +26,13 @@ struct Browser {
     bool open = true;
     bool open_external_links = false;
     void* developer_tools_library = nullptr;
+    DeveloperToolsShortcut developer_tools_shortcut = nullptr;
+    id developer_tools_monitor = nil;
     void emit(int kind, const char* text = "") const {
         if (alive) callback(context, kind, text);
     }
     ~Browser() {
-        ((WBWebView*)view).developerToolsShortcut = nullptr;
-        ((WBWebView*)view).shortcutOwner = nullptr;
+        if (developer_tools_monitor) [NSEvent removeMonitor:developer_tools_monitor];
         if (developer_tools_library) dlclose(developer_tools_library);
     }
 };
@@ -41,18 +40,6 @@ struct Browser {
 @implementation WBWebView
 - (NSMenu*)menuForEvent:(NSEvent*)event {
     return self.defaultContextMenuEnabled ? [super menuForEvent:event] : nil;
-}
-- (BOOL)performKeyEquivalent:(NSEvent*)event {
-    NSEventModifierFlags modifiers = event.modifierFlags &
-        (NSEventModifierFlagCommand | NSEventModifierFlagOption | NSEventModifierFlagControl | NSEventModifierFlagShift);
-    if (self.developerToolsShortcut &&
-        modifiers == (NSEventModifierFlagCommand | NSEventModifierFlagOption) &&
-        [event.charactersIgnoringModifiers.lowercaseString isEqualToString:@"i"]) {
-        const char* error = self.developerToolsShortcut((__bridge void*)self);
-        if (error && self.shortcutOwner) self.shortcutOwner->emit(3, error);
-        return YES;
-    }
-    return [super performKeyEquivalent:event];
 }
 @end
 
@@ -145,8 +132,7 @@ WB_EXPORT void* WB_CALL wb_create(void* parent, const char* title, int width, in
                 fail(error ? error : "The macOS development inspector entry point is missing.");
                 return nullptr;
             }
-            ((WBWebView*)state->view).shortcutOwner = state.get();
-            ((WBWebView*)state->view).developerToolsShortcut = shortcut;
+            state->developer_tools_shortcut = shortcut;
         }
         state->view.navigationDelegate = state->delegate;
         state->view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
@@ -169,6 +155,35 @@ WB_EXPORT void* WB_CALL wb_create(void* parent, const char* title, int width, in
             [state->window makeKeyAndOrderFront:nil];
             [NSApp finishLaunching];
             [NSApp activateIgnoringOtherApps:YES];
+        }
+        if (state->developer_tools_shortcut) {
+            std::weak_ptr<Browser> weak_state = state;
+            state->developer_tools_monitor = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown
+                handler:^NSEvent*(NSEvent* event) {
+                    auto owner = weak_state.lock();
+                    if (!owner || !owner->alive || !owner->open || !owner->view.window ||
+                        event.window != owner->view.window || !event.window.isKeyWindow)
+                        return event;
+                    NSResponder* responder = event.window.firstResponder;
+                    if (![responder isKindOfClass:[NSView class]] ||
+                        ![(NSView*)responder isDescendantOf:owner->view])
+                        return event;
+                    NSEventModifierFlags modifiers = event.modifierFlags &
+                        (NSEventModifierFlagCommand | NSEventModifierFlagOption |
+                         NSEventModifierFlagControl | NSEventModifierFlagShift);
+                    if (modifiers != (NSEventModifierFlagCommand | NSEventModifierFlagOption) ||
+                        ![event.charactersIgnoringModifiers.lowercaseString isEqualToString:@"i"])
+                        return event;
+                    if (!event.isARepeat) {
+                        const char* error = owner->developer_tools_shortcut((__bridge void*)owner->view);
+                        if (error) owner->emit(3, error);
+                    }
+                    return nil;
+                }];
+            if (!state->developer_tools_monitor) {
+                fail("Could not register the macOS development inspector shortcut.");
+                return nullptr;
+            }
         }
         return new Owner(std::move(state));
     }
