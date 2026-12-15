@@ -7,6 +7,30 @@ namespace Wivaryn.Tests;
 public sealed class CliTests
 {
     [Theory]
+    [InlineData(null, 1)]
+    [InlineData("--help", 0)]
+    public void HelpShowsCompleteLocalToolCommands(string? argument, int expectedExitCode)
+    {
+        var startInfo = new System.Diagnostics.ProcessStartInfo("dotnet")
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true
+        };
+        startInfo.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "Wivaryn.Cli.dll"));
+        if (argument is not null)
+            startInfo.ArgumentList.Add(argument);
+
+        using var process = System.Diagnostics.Process.Start(startInfo)!;
+        string output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+
+        Assert.Equal(expectedExitCode, process.ExitCode);
+        Assert.Contains("dotnet wivaryn <dev|build|publish>", output);
+        Assert.Contains("dotnet tool run wivaryn <dev|build|publish>", output);
+        Assert.Contains("dotnet wivaryn dev", output);
+    }
+
+    [Theory]
     [InlineData("GTK_PATH")]
     [InlineData("GTK_EXE_PREFIX")]
     [InlineData("GTK_IM_MODULE_FILE")]
