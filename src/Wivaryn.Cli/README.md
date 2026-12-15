@@ -2,6 +2,8 @@
 
 The Wivaryn CLI provides project-local commands for developing and publishing Wivaryn applications.
 
+The CLI targets .NET 8 and can run on a newer major runtime when .NET 8 is not installed. Developing an application still requires the SDK and runtime appropriate for its target framework.
+
 ```sh
 dotnet wivaryn dev
 dotnet wivaryn build
