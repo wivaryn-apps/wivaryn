@@ -10,14 +10,16 @@
     <Title>Wivaryn CLI</Title>
     <Authors>Wivaryn</Authors>
     <Description>Project-local command-line tools for developing, building, and publishing Wivaryn applications.</Description>
-    <PackageProjectUrl>https://wivaryn.github.io/wivaryn/</PackageProjectUrl>
+    <PackageProjectUrl>https://wivaryn-apps.github.io/wivaryn/</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
     <PackageTags>Wivaryn;CLI;WebView;NativeAOT</PackageTags>
-    <RepositoryUrl>https://github.com/wivaryn/wivaryn</RepositoryUrl>
+    <RepositoryUrl>https://github.com/wivaryn-apps/wivaryn</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
   <ItemGroup>
+    <AssemblyMetadata Include="WivarynCliVersion" Value="$(WivarynCliVersion)" />
+    <AssemblyMetadata Include="WivarynVersion" Value="$(WivarynSamplePackageVersion)" />
     <None Include="README.md" Pack="true" PackagePath="\" />
     <None Include="..\..\templates\wivaryn\wwwroot\logo.png" Pack="true" PackagePath="icon.png" />
     <InternalsVisibleTo Include="Wivaryn.Tests" />
