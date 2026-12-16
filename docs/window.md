@@ -177,7 +177,7 @@ internal static class Program
 browser.BeginResize(BrowserResizeEdge.BottomRight);
 ```
 
-可用值为 `Left`、`Right`、`Top`、`TopLeft`、`TopRight`、`Bottom`、`BottomLeft` 和 `BottomRight`。应在用户从相应边缘拖动时调用；最大化状态下不会调整大小。这不是设置具体宽高的 API。完整的拖动阈值、八方向缩放、标题栏双击及系统菜单实现见 [CustomWindow 示例](https://github.com/wivaryn/wivaryn/blob/main/samples/CustomWindow/index.html)。
+可用值为 `Left`、`Right`、`Top`、`TopLeft`、`TopRight`、`Bottom`、`BottomLeft` 和 `BottomRight`。应在用户从相应边缘拖动时调用；最大化状态下不会调整大小。这不是设置具体宽高的 API。完整的拖动阈值、八方向缩放、标题栏双击及系统菜单实现见 [CustomWindow 示例](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/CustomWindow/index.html)。
 
 ### 窗口主题和图标
 
@@ -197,4 +197,4 @@ browser.SetWindowTheme(dark: false, backgroundRgb: 0xF7F8FA);
 dotnet run --project .\samples\CustomWindow\CustomWindow.csproj
 ```
 
-其 [C# 代码](https://github.com/wivaryn/wivaryn/blob/main/samples/CustomWindow/Program.cs) 和 [HTML 页面](https://github.com/wivaryn/wivaryn/blob/main/samples/CustomWindow/index.html) 展示了窗口状态同步、拖动、缩放和菜单。该示例仅展示窗口界面，不连接 AI 服务。
+其 [C# 代码](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/CustomWindow/Program.cs) 和 [HTML 页面](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/CustomWindow/index.html) 展示了窗口状态同步、拖动、缩放和菜单。该示例仅展示窗口界面，不连接 AI 服务。
