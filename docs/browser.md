@@ -55,15 +55,17 @@ Wivaryn 在浏览器后端初始化失败时会自动调用该接口；普通导
 
 ### 开发者工具 {#developer-tools}
 
-`EnableDeveloperTools` 在库中默认关闭，须在创建 `BrowserView` 时设置为 `true`。仓库示例已启用；新模板的 Debug 构建默认启用，包括 Visual Studio F5 和默认的 `dotnet run`。Release 默认关闭，但设置 `WIVARYN_DEVELOPER_TOOLS=1` 时仍会启用；`dotnet wivaryn dev` 会为子进程设置此变量。这不是安全隔离，生产应用建议关闭此选项。
+`EnableDeveloperTools` 在库中默认关闭；应用可在创建 `BrowserView` 时将其设为 `true`。仓库示例已启用；新模板的 Debug 构建默认启用，包括 Visual Studio F5 和默认的 `dotnet run`。Release 默认关闭；需要排查 Release 版本时，可显式执行 `dotnet wivaryn build -devtools`，该选项会为整个应用启用 WebView 开发者工具。此选项应仅用于受控调试构建，不要将启用开发者工具的版本作为正式生产版本发布。
 
 - Windows：在 WebView 中按 `F12` 或 `Ctrl+Shift+I`；启用默认右键菜单时也可选择“检查”。
 - Linux：在 WebView 中按 `Ctrl+Shift+I` 打开检查器。启用默认右键菜单后，也可尝试选择“Inspect Element”（检查元素）；菜单内容取决于 WebKitGTK 和点击的位置。
-- macOS：启用开发者工具需要 macOS 13.3 或更高版本，否则创建窗口会失败。使用 `dotnet wivaryn dev` 时，在 WebView 中按 `Command+Option+I` 切换检查器。也可在 Safari 设置的“高级”中启用开发者功能，再从 Safari 的“开发”菜单中选择本机及应用的 WebView。
+- macOS：启用开发者工具需要 macOS 13.3 或更高版本，否则创建窗口会失败。使用 `dotnet wivaryn dev` 或 `dotnet wivaryn build -devtools` 时，可在 WebView 中按 `Command+Option+I` 切换检查器。也可在 Safari 设置的“高级”中启用开发者功能，再从 Safari 的“开发”菜单中选择本机及应用的 WebView。
 
-macOS 应用内快捷键通过 CLI 单独提供的开发专用原生库调用 WebKit 私有 API。该库不包含在 Wivaryn 应用运行库或默认发布资产中；不要将其加入 App Store 发布物。Safari 检查方式使用公开 API。应用的签名、沙盒及 App Store 审核仍需自行验证。
+macOS 应用内快捷键通过 CLI 提供的开发专用原生库调用 WebKit 私有 API。`dev` 从 CLI 加载该库；`build -devtools` 会将其嵌入 Release 程序资源，并在运行时提取到临时目录。默认 `build` 不包含该库。启用该选项的 macOS 构建不应提交 Mac App Store；Safari“开发”菜单检查使用公开 API。
 
-TrayDemo 示例启用了默认右键菜单，其他仓库示例和应用模板默认设置 `EnableDefaultContextMenu = false`。若要使用右键菜单中的检查入口，请在 `BrowserOptions` 中将其设为 `true`；同时需启用 `EnableDeveloperTools` 并重新编译运行。
+快捷键由 AppKit 本地按键监听器捕获，仅在启用开发工具且成功加载开发库时注册；只处理当前活动窗口中获得焦点的 Wivaryn WebView，不拦截其他窗口或控件的按键。按住快捷键不会反复切换检查器，WebView 销毁时会移除监听器。
+
+TrayDemo 和新项目模板启用了默认右键菜单；其他示例可按需关闭。该选项控制整个原生右键菜单（例如平台和点击目标支持的复制、粘贴操作），不单独控制 Inspector。新模板的 Release 默认关闭 `EnableDeveloperTools`，所以启用右键菜单不会因此启用开发者工具。右键菜单是否提供“全选”等具体条目取决于平台、WebView 和点击位置；页面文本可选择时，用户通常也能使用平台快捷键全选并复制。
 
 `OpenExternalLinksInBrowser` 只影响用户点击的 HTTP/HTTPS 链接，不影响程序主动调用 `Navigate`。`LoadApplication` 加载的本地应用仍受其自身导航策略约束。
 
@@ -76,6 +78,8 @@ browser.Navigate("https://example.com");
 ```
 
 `Navigate` 要求绝对 URL。对于任意远程网页，页面可访问互联网，行为由页面本身和 WebView 决定。
+
+[OnlineDocs 示例](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/OnlineDocs/Program.cs)先加载本地 HTML 提示页，再导航到在线文档，并将 `OpenExternalLinksInBrowser` 设为 `false`，使用户点击的 HTTP/HTTPS 链接在当前 WebView 中打开。Windows 上还使用 `SetWindowTheme` 设置与提示页一致的背景色；该方法也会影响共用同一 WebView2 配置的 WebView 颜色方案。页面加载仍依赖网络和 WebView，提示页不能保证完全消除初始空白。
 
 ### 加载内存中的 HTML
 
