@@ -12,6 +12,25 @@ public sealed class CoreContractTests
     }
 
     [Fact]
+    public void BuildDeveloperToolsSwitchEnablesToolsAcrossBrowserOptions()
+    {
+        const string switchName = "Wivaryn.EnableDeveloperTools";
+        bool wasSet = AppContext.TryGetSwitch(switchName, out bool previousValue);
+        try
+        {
+            AppContext.SetSwitch(switchName, false);
+            Assert.False(BrowserView.IsDeveloperToolsEnabled(false));
+            AppContext.SetSwitch(switchName, true);
+            Assert.True(BrowserView.IsDeveloperToolsEnabled(false));
+            Assert.True(BrowserView.IsDeveloperToolsEnabled(true));
+        }
+        finally
+        {
+            AppContext.SetSwitch(switchName, wasSet && previousValue);
+        }
+    }
+
+    [Fact]
     public void CoreHasNoUiFrameworkDependencies()
     {
         var references = typeof(BrowserView).Assembly.GetReferencedAssemblies();
