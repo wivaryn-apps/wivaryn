@@ -55,6 +55,7 @@ public sealed unsafe partial class BrowserView : IDisposable
     {
         options ??= new BrowserOptions();
         options.Validate();
+        bool enableDeveloperTools = IsDeveloperToolsEnabled(options.EnableDeveloperTools);
         if (options.UseCustomTitleBar && embedded)
             throw new ArgumentException("A custom title bar requires a standalone window.", nameof(options));
         if (options.UseCustomTitleBar && !OperatingSystem.IsWindows())
@@ -76,6 +77,8 @@ public sealed unsafe partial class BrowserView : IDisposable
             NativeMethods.EnsureInitialized();
             if (NativeMethods.AbiVersion() != 5)
                 throw new InvalidOperationException("Incompatible native bridge ABI. Rebuild the native library.");
+            if (enableDeveloperTools && OperatingSystem.IsMacOS())
+                NativeMethods.PrepareMacDeveloperTools();
         }
         catch (Exception exception) when (exception is DllNotFoundException
             or EntryPointNotFoundException or BadImageFormatException or InvalidOperationException)
@@ -92,14 +95,14 @@ public sealed unsafe partial class BrowserView : IDisposable
         {
             _native = options.LinuxApplicationId is not null
                 ? NativeMethods.CreateLinuxDesktop(options.LinuxApplicationId, options.Title, options.Width, options.Height,
-                    options.EnableDeveloperTools ? 1 : 0, options.EnableDefaultContextMenu ? 1 : 0,
+                    enableDeveloperTools ? 1 : 0, options.EnableDefaultContextMenu ? 1 : 0,
                     options.UserDataDirectory, &OnNativeEvent, GCHandle.ToIntPtr(_context))
                 : options.CenterOnCursorScreen
                 ? NativeMethods.CreateCentered(parent, options.Title, options.Width, options.Height,
-                    options.EnableDeveloperTools ? 1 : 0, options.EnableDefaultContextMenu ? 1 : 0,
+                    enableDeveloperTools ? 1 : 0, options.EnableDefaultContextMenu ? 1 : 0,
                     options.UserDataDirectory, &OnNativeEvent, GCHandle.ToIntPtr(_context))
                 : NativeMethods.Create(parent, options.Title, options.Width, options.Height,
-                    options.EnableDeveloperTools ? 1 : 0, options.EnableDefaultContextMenu ? 1 : 0,
+                    enableDeveloperTools ? 1 : 0, options.EnableDefaultContextMenu ? 1 : 0,
                     options.UserDataDirectory, &OnNativeEvent, GCHandle.ToIntPtr(_context));
             if (_native == 0)
                 throw NativeMethods.Error();
@@ -128,6 +131,9 @@ public sealed unsafe partial class BrowserView : IDisposable
         }
         BrowserRuntime.Current.Register(this);
     }
+
+    internal static bool IsDeveloperToolsEnabled(bool optionEnabled) =>
+        optionEnabled || AppContext.TryGetSwitch("Wivaryn.EnableDeveloperTools", out bool buildEnabled) && buildEnabled;
 
     public nint NativeHandle
     {
