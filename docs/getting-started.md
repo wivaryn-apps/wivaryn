@@ -32,11 +32,11 @@ dotnet new wivaryn -n MyWivarynApp -o .\MyWivarynApp --framework net10.0
 dotnet new wivaryn -n MyWivarynApp -o .\MyWivarynApp --framework net11.0
 ```
 
-Linux 和 macOS 的 bash/zsh 命令使用正斜杠路径：
+Linux 和 macOS 的 bash/zsh ：
 
 ```bash
 dotnet new install 'Wivaryn::*-*'
-dotnet new wivaryn -n MyWivarynApp -o ./MyWivarynApp --framework net10.0
+dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net10.0
 ```
 
 已有项目可在项目目录中添加或更新到最新兼容版本（包含预览版）：
@@ -69,7 +69,6 @@ dotnet run
 ```powershell
 ```
 
-`dev` 调用 `dotnet watch run`；`build` 和 `publish` 都调用 `dotnet publish -c Release`，默认使用模板配置的当前平台 RID，生成 NativeAOT 单文件。可传入 `-r` 指定目标 RID、`-o` 指定输出目录。Test、UAT、Prod 部署都使用 `build` 或 `publish`。新模板的 Debug 构建默认启用开发者工具，Release 默认关闭；这不是安全隔离。
 
 
 ```powershell
@@ -84,13 +83,14 @@ dotnet run
 克隆仓库后，可在仓库根目录运行：
 
 ```powershell
+dotnet run --project .\samples\OnlineDocs\OnlineDocs.csproj
 dotnet run --project .\samples\Standalone\Standalone.csproj
 dotnet run --project .\samples\TrayDemo\TrayDemo.csproj
 dotnet run --project .\templates\wivaryn\WivarynDemo.csproj
 dotnet run --project .\samples\CustomWindow\CustomWindow.csproj
 ```
 
-`CustomWindow` 示例使用 Windows 专属能力。`Standalone`、`TrayDemo` 和模板项目是跨平台的，但各平台仍需要对应的 WebView/桌面运行时。运行 NativeAOT 项目时，首次构建可能需要本机平台的 C/C++ 编译工具链。
+`OnlineDocs` 加载在线 Wivaryn 使用文档，需要网络连接。`CustomWindow` 示例使用 Windows 专属能力。`OnlineDocs`、`Standalone`、`TrayDemo` 和模板项目是跨平台的，但各平台仍需要对应的 WebView/桌面运行时。运行 NativeAOT 项目时，首次构建可能需要本机平台的 C/C++ 编译工具链。
 
 仓库示例和新模板的 Debug 构建默认启用开发者工具。启用开发者工具时，macOS 需要 13.3 或更高版本。各平台的打开方式和生产环境注意事项见[开发者工具](browser.md#developer-tools)。
 
@@ -114,6 +114,14 @@ dotnet new install 'Wivaryn::*-*'
 ### 找不到 .NET SDK
 
 执行 `dotnet --list-sdks` 检查 SDK。目标 `net10.0` 或 `net11.0` 时，机器必须安装相应版本 SDK；仅安装运行时不够。
+
+
+
+
+```bash
+```
+
+此环境变量会被开发子进程继承，适合临时验证；它不等于已验证应用在新运行时上的全部兼容性。长期使用应安装应用目标框架对应的运行时，或将项目目标框架改为已安装且受支持的版本。仅安装 .NET 11 时，新项目可通过 `dotnet new wivaryn -n MyWivarynApp --framework net11.0` 创建。
 
 ### Windows 上创建窗口失败
 
