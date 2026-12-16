@@ -6,9 +6,9 @@
     <PackageId>Wivaryn</PackageId>
     <Title>Wivaryn</Title>
     <Description>compatible system browser hosting for Windows, macOS, and Linux.</Description>
-    <PackageProjectUrl>https://wivaryn.github.io/wivaryn/</PackageProjectUrl>
+    <PackageProjectUrl>https://wivaryn-apps.github.io/wivaryn/</PackageProjectUrl>
     <RepositoryType>git</RepositoryType>
-    <RepositoryUrl>https://github.com/wivaryn/wivaryn</RepositoryUrl>
+    <RepositoryUrl>https://github.com/wivaryn-apps/wivaryn</RepositoryUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>templates/wivaryn/wwwroot/logo.png</PackageIcon>
   </PropertyGroup>
