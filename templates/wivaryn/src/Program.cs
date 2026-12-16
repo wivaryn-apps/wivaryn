@@ -27,10 +27,9 @@ internal static class Program
                 Title = "Wivaryn",
 #if DEBUG
                 EnableDeveloperTools = true,
-#else
-                EnableDeveloperTools = Environment.GetEnvironmentVariable("WIVARYN_DEVELOPER_TOOLS") == "1",
 #endif
-                EnableDefaultContextMenu = false
+                EnableDefaultContextMenu = true,
+                OpenExternalLinksInBrowser = false
             });
             using var timeout = new CancellationTokenSource();
             bool smoke = args.Contains("--smoke-test");
