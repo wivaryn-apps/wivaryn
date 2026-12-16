@@ -1,4 +1,8 @@
 <Project>
+  <ItemGroup Condition="'$(WivarynEnableDeveloperTools)' == 'true'">
+    <RuntimeHostConfigurationOption Include="Wivaryn.EnableDeveloperTools" Value="true" />
+  </ItemGroup>
+
   <PropertyGroup Condition="'$(OutputType)' == 'Exe' Or '$(OutputType)' == 'WinExe'">
     <WivarynEmbedNativeBridge Condition="'$(WivarynEmbedNativeBridge)' == ''">true</WivarynEmbedNativeBridge>
   </PropertyGroup>
@@ -23,6 +27,18 @@
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
           Condition="'%(ResolvedFileToPublish.FullPath)' == '$(_WivarynNativePath)'" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="WivarynEmbedMacDeveloperTools" BeforeTargets="AssignTargetPaths"
+          Condition="'$(WivarynEnableDeveloperTools)' == 'true' And $(RuntimeIdentifier.StartsWith('osx-'))">
+    <PropertyGroup>
+      <_WivarynMacDeveloperToolsLibrary>$([MSBuild]::NormalizePath('$(WivarynMacDeveloperToolsDirectory)', '$(RuntimeIdentifier)', 'libwivaryn_macos_devtools.dylib'))</_WivarynMacDeveloperToolsLibrary>
+    </PropertyGroup>
+    <Error Condition="'$(WivarynMacDeveloperToolsDirectory)' == '' Or !Exists('$(_WivarynMacDeveloperToolsLibrary)')"
+           Text="The macOS developer inspector library is required when building with developer tools enabled." />
+    <ItemGroup>
+      <EmbeddedResource Include="$(_WivarynMacDeveloperToolsLibrary)" LogicalName="Wivaryn.MacDeveloperTools" />
     </ItemGroup>
   </Target>
 </Project>
