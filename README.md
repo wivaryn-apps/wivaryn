@@ -1,17 +1,17 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/wivaryn/wivaryn/main/Logo.png" alt="Wivaryn logo" width="160">
-  <h1><a href="https://wivaryn.github.io/wivaryn/">Wivaryn</a></h1>
+  <img src="https://raw.githubusercontent.com/wivaryn-apps/wivaryn/main/Logo.png" alt="Wivaryn logo" width="160">
+  <h1><a href="https://wivaryn-apps.github.io/wivaryn/">Wivaryn</a></h1>
 </div>
 
 [![NuGet downloads](https://img.shields.io/nuget/dt/wivaryn?label=NuGet%20downloads)](https://www.nuget.org/packages/wivaryn)
 
 `Wivaryn` 是面向 .NET 8、9、10、11 的跨平台 Web 桌面应用框架。它使用系统自带的 WebView，在原生窗口中运行 HTML、CSS 和 JavaScript，并提供托盘图标以及 C# 与网页之间的消息通信。
 
-项目地址：[GitHub](https://github.com/wivaryn/wivaryn) · [AtomGit](https://atomgit.com/wivaryn/wivaryn) · [Gitee](https://gitee.com/wivaryn/wivaryn)
+项目地址：[GitHub](https://github.com/wivaryn-apps/wivaryn) · [AtomGit](https://atomgit.com/wivaryn-apps/wivaryn) · [Gitee](https://gitee.com/wivaryn-apps/wivaryn)
 
 相关项目：[WPFDevelopers（Windows 客户端开发）](https://github.com/WPFDevelopersOrg/WPFDevelopers) · [WPFDevelopers.Avalonia（跨平台原生开发）](https://github.com/WPFDevelopersOrg/WPFDevelopers.Avalonia)
 
-详细使用教程：[Wivaryn 文档](https://wivaryn.github.io/wivaryn/)
+详细使用教程：[Wivaryn 文档](https://wivaryn-apps.github.io/wivaryn/)
 
 | 平台 | WebView |
 |---|---|
@@ -110,11 +110,10 @@ Ubuntu 上若出现 `/snap/core20/.../libpthread.so.0` 与 `GLIBC_PRIVATE` 错�
 
 ```powershell
 dotnet wivaryn dev
-dotnet wivaryn build -c Release
-dotnet wivaryn publish -c Release -r win-x64
+dotnet wivaryn build
 ```
 
-`dev` 调用 `dotnet watch run`；`build` 和 `publish` 都调用 `dotnet publish -c Release`，并默认使用模板项目配置的当前平台 RID，生成 NativeAOT 单文件。可显式传入 `-r` 选择目标 RID 和 `-o` 指定输出目录。部署到 Test、UAT 或 Prod 环境时使用 `build` 或 `publish`。新模板的 Debug 构建默认启用开发者工具，Release 默认关闭。工具需要 .NET 8 运行时以及与项目匹配的 .NET SDK。
+`dev` 调用 `dotnet watch run`；`build` 调用 `dotnet publish -c Release`，并默认使用模板项目配置的当前平台 RID，生成 NativeAOT 单文件。可显式传入 `-r` 选择目标 RID 和 `-o` 指定输出目录。部署到 Test、UAT 或 Prod 环境时使用 `build`。新模板的 Debug 构建默认启用开发者工具，Release 默认关闭；需要时可用 `dotnet wivaryn build -devtools` 显式启用。该 macOS 构建包含使用 WebKit 私有 API 的快捷键 helper，不适用于 Mac App Store。工具需要 .NET 8 运行时以及与项目匹配的 .NET SDK。
 
 跨平台原生消息框由 `NativeMessageBox` 提供。浏览器后端无法初始化时，框架会自动显示错误提示；Linux 桌面提示依赖 `zenity` 或 `kdialog`，无可用图形提示工具时错误会写入标准错误输出。
 
@@ -142,53 +141,60 @@ using var browser = new BrowserView(new BrowserOptions
 
 ## 示例
 
-示例源码位于 [`samples`](https://github.com/wivaryn/wivaryn/tree/main/samples)，模板项目位于 [`templates/wivaryn`](https://github.com/wivaryn/wivaryn/tree/main/templates/wivaryn)：
+示例源码位于 [`samples`](https://github.com/wivaryn-apps/wivaryn/tree/main/samples)，模板项目位于 [`templates/wivaryn`](https://github.com/wivaryn-apps/wivaryn/tree/main/templates/wivaryn)：
 
-仓库示例和新模板的 Debug 构建默认启用开发者工具。Windows 可按 `F12` 或 `Ctrl+Shift+I`；Linux 可按 `Ctrl+Shift+I`；macOS 13.3 或更高版本可使用 Safari 的“开发”菜单，`dev` 中还可按 `Command+Option+I`。macOS 快捷键使用 CLI 自带的开发专用私有 API，不属于正式应用资产；生产应用建议关闭开发者工具。详细步骤见[开发者工具文档](https://wivaryn.github.io/wivaryn/browser/#developer-tools)。
+仓库示例和新模板的 Debug 构建默认启用开发者工具。Windows 可按 `F12` 或 `Ctrl+Shift+I`；Linux 可按 `Ctrl+Shift+I`；macOS 13.3 或更高版本可使用 Safari 的“开发”菜单，`dev` 和 `build -devtools` 中还可按 `Command+Option+I`。macOS 快捷键使用私有 API；启用 `-devtools` 的 macOS 构建不适用于 Mac App Store。详细步骤见[开发者工具文档](https://wivaryn-apps.github.io/wivaryn/browser/#developer-tools)。
 
 | 示例 | 内容 |
 |---|---|
-| [Standalone](https://github.com/wivaryn/wivaryn/blob/main/samples/Standalone/Program.cs) | Web 页面、音视频及 C# / JavaScript 消息通信 |
-| [TrayDemo](https://github.com/wivaryn/wivaryn/blob/main/samples/TrayDemo/Program.cs) | Web 窗口、系统托盘、菜单和事件（关闭窗口后可从托盘菜单退出） |
-| [WivarynDemo](https://github.com/wivaryn/wivaryn/blob/main/templates/wivaryn/WivarynDemo.csproj) | 模板项目，展示嵌入的网页和 Logo |
-| [CustomWindow](https://github.com/wivaryn/wivaryn/blob/main/samples/CustomWindow/Program.cs) | 自定义标题栏、窗口控制及桌面客户端界面（Windows，仅界面演示） |
+| [OnlineDocs](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/OnlineDocs/Program.cs) | 在原生窗口中加载在线 Wivaryn 使用文档 |
+| [Standalone](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/Standalone/Program.cs) | Web 页面、音视频及 C# / JavaScript 消息通信 |
+| [TrayDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/TrayDemo/Program.cs) | Web 窗口、系统托盘、菜单和事件（关闭窗口后可从托盘菜单退出） |
+| [WivarynDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/templates/wivaryn/WivarynDemo.csproj) | 模板项目，展示嵌入的网页和 Logo |
+| [CustomWindow](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/CustomWindow/Program.cs) | 自定义标题栏、窗口控制及桌面客户端界面（Windows，仅界面演示） |
 
 ### 界面截图
 
 **模板应用 · macOS**
 
-![macOS 上的 Wivaryn 模板应用](https://raw.githubusercontent.com/wivaryn/wivaryn/main/docs/images/macos.png)
+![macOS 上的 Wivaryn 模板应用](https://raw.githubusercontent.com/wivaryn-apps/wivaryn/main/docs/images/macos.png)
 
 **模板应用 · Linux**
 
-![Linux 上的 Wivaryn 模板应用](https://raw.githubusercontent.com/wivaryn/wivaryn/main/docs/images/Linux.png)
+![Linux 上的 Wivaryn 模板应用](https://raw.githubusercontent.com/wivaryn-apps/wivaryn/main/docs/images/Linux.png)
+
+**OnlineDocs · Windows**
+
+![OnlineDocs 在窗口中显示在线文档](https://raw.githubusercontent.com/wivaryn-apps/wivaryn/main/docs/images/OnlineWebpage.png)
 
 **Standalone**
 
-![Standalone 示例截图](https://raw.githubusercontent.com/wivaryn/wivaryn/main/docs/images/Standalone.png)
+![Standalone 示例截图](https://raw.githubusercontent.com/wivaryn-apps/wivaryn/main/docs/images/Standalone.png)
 
 **TrayDemo**
 
-![TrayDemo 示例截图](https://raw.githubusercontent.com/wivaryn/wivaryn/main/docs/images/TrayDemo.png)
+![TrayDemo 示例截图](https://raw.githubusercontent.com/wivaryn-apps/wivaryn/main/docs/images/TrayDemo.png)
 
 **CustomWindow**
 
-![CustomWindow 示例截图](https://raw.githubusercontent.com/wivaryn/wivaryn/main/docs/images/CustomWindow.png)
+![CustomWindow 示例截图](https://raw.githubusercontent.com/wivaryn-apps/wivaryn/main/docs/images/CustomWindow.png)
 
 示例项目通过 NuGet 包 `Wivaryn` 引用库及原生桥接资产，仓库内的版本由 `Directory.Build.props` 统一指定。新包发布后，不需要先在仓库中构建桥接库；版本尚未发布时，需要配置包含该版本的本地包源。
 
 然后运行示例：
 
 ```powershell
+dotnet run --project .\samples\OnlineDocs\OnlineDocs.csproj
 dotnet run --project .\samples\Standalone\Standalone.csproj
 dotnet run --project .\samples\TrayDemo\TrayDemo.csproj
 dotnet run --project .\templates\wivaryn\WivarynDemo.csproj
 dotnet run --project .\samples\CustomWindow\CustomWindow.csproj
 ```
 
-Linux/macOS 可运行跨平台的 `Standalone`、`TrayDemo` 示例和模板项目：
+Linux/macOS 可运行跨平台的 `OnlineDocs`、`Standalone`、`TrayDemo` 示例和模板项目：
 
 ```bash
+dotnet run --project ./samples/OnlineDocs/OnlineDocs.csproj
 dotnet run --project ./samples/Standalone/Standalone.csproj
 dotnet run --project ./samples/TrayDemo/TrayDemo.csproj
 dotnet run --project ./templates/wivaryn/WivarynDemo.csproj
