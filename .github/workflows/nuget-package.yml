@@ -164,8 +164,8 @@ jobs:
           grep -Fq '<authors>Wivaryn</authors>' <<< "$cli_nuspec"
           grep -Fq '<icon>icon.png</icon>' <<< "$cli_nuspec"
           grep -Fq '<readme>README.md</readme>' <<< "$cli_nuspec"
-          grep -Fq '<projectUrl>https://wivaryn.github.io/wivaryn/</projectUrl>' <<< "$cli_nuspec"
-          grep -Fq 'https://github.com/wivaryn/wivaryn' <<< "$cli_nuspec"
+          grep -Fq '<projectUrl>https://wivaryn-apps.github.io/wivaryn/</projectUrl>' <<< "$cli_nuspec"
+          grep -Fq 'https://github.com/wivaryn-apps/wivaryn' <<< "$cli_nuspec"
 
       - name: Verify latest project-local CLI installation
         shell: bash
