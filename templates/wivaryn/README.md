@@ -4,9 +4,9 @@
 
 ## 项目地址
 
-- [GitHub](https://github.com/wivaryn/wivaryn)
-- [AtomGit](https://atomgit.com/wivaryn/wivaryn)
-- [Gitee](https://gitee.com/wivaryn/wivaryn)
+- [GitHub](https://github.com/wivaryn-apps/wivaryn)
+- [AtomGit](https://atomgit.com/wivaryn-apps/wivaryn)
+- [Gitee](https://gitee.com/wivaryn-apps/wivaryn)
 
 ## 运行
 
@@ -41,8 +41,8 @@ dotnet publish ./WivarynDemo.csproj -c Release -r osx-arm64 -o ./publish/osx-arm
 dotnet publish ./WivarynDemo.csproj -c Release -r osx-x64 -o ./publish/osx-x64
 ```
 
-Windows 目标机必须安装 Microsoft Edge WebView2 Runtime；macOS 使用系统自带的 WKWebView，无需额外安装；Linux 运行前需要安装 WebKitGTK 4.1。详情见[部署文档](https://wivaryn.github.io/wivaryn/deployment/)。
+Windows 目标机必须安装 Microsoft Edge WebView2 Runtime；macOS 使用系统自带的 WKWebView，无需额外安装；Linux 运行前需要安装 WebKitGTK 4.1。详情见[部署文档](https://wivaryn-apps.github.io/wivaryn/deployment/)。
 
 
 
-用户点击的 HTTP/HTTPS 链接默认交给系统默认浏览器。需要在当前 WebView 中打开时，可将 `BrowserOptions.OpenExternalLinksInBrowser` 设为 `false`。
+模板 demo 将 `BrowserOptions.OpenExternalLinksInBrowser` 设为 `false`，因此点击页面中的[Wivaryn 使用文档](https://wivaryn-apps.github.io/wivaryn/)会在当前应用窗口内加载，不会另外打开系统浏览器。其他应用默认会将用户点击的 HTTP/HTTPS 链接交给系统默认浏览器。
