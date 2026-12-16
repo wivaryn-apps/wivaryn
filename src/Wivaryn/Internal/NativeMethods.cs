@@ -8,6 +8,7 @@ internal static unsafe partial class NativeMethods
 {
     private const string Library = "wivaryn_native";
     private static readonly Lazy<nint> EmbeddedLibrary = new(LoadEmbeddedLibrary);
+    private static readonly Lazy<string?> EmbeddedMacDeveloperToolsLibrary = new(ExtractMacDeveloperToolsLibrary);
 
     static NativeMethods()
     {
@@ -15,6 +16,13 @@ internal static unsafe partial class NativeMethods
     }
 
     internal static void EnsureInitialized() { }
+
+    internal static void PrepareMacDeveloperTools()
+    {
+        string? path = EmbeddedMacDeveloperToolsLibrary.Value;
+        if (path is not null)
+            Environment.SetEnvironmentVariable("WIVARYN_MACOS_DEVTOOLS_LIBRARY", path);
+    }
 
     private static nint ResolveLibrary(string libraryName, Assembly assembly, DllImportSearchPath? searchPath) =>
         libraryName == Library ? EmbeddedLibrary.Value : 0;
@@ -49,6 +57,29 @@ internal static unsafe partial class NativeMethods
             RemoveTemporaryBridge(path, directory.FullName);
         };
         return handle;
+    }
+
+    private static string? ExtractMacDeveloperToolsLibrary()
+    {
+        using Stream? resource = Assembly.GetEntryAssembly()?.GetManifestResourceStream("Wivaryn.MacDeveloperTools");
+        if (resource is null)
+            return null;
+
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("wivaryn-devtools-");
+        string path = Path.Combine(directory.FullName, "libwivaryn_macos_devtools.dylib");
+        try
+        {
+            using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            resource.CopyTo(file);
+        }
+        catch
+        {
+            RemoveTemporaryBridge(path, directory.FullName);
+            throw;
+        }
+
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => RemoveTemporaryBridge(path, directory.FullName);
+        return path;
     }
 
     private static void RemoveTemporaryBridge(string path, string directory)
