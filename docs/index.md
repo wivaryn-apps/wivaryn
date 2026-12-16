@@ -8,9 +8,9 @@
 Wivaryn 使用系统 WebView，将 HTML、CSS 和 JavaScript 带入原生桌面窗口。通过 .NET 连接系统能力，轻松构建跨平台应用。
 
 [开始使用](getting-started.md){ .md-button .md-button--primary }
-[查看 GitHub](https://github.com/wivaryn/wivaryn){ .md-button }
+[查看 GitHub](https://github.com/wivaryn-apps/wivaryn){ .md-button }
 
-代码托管：[GitHub](https://github.com/wivaryn/wivaryn) · [AtomGit](https://atomgit.com/wivaryn/wivaryn) · [Gitee](https://gitee.com/wivaryn/wivaryn)
+代码托管：[GitHub](https://github.com/wivaryn-apps/wivaryn) · [AtomGit](https://atomgit.com/wivaryn-apps/wivaryn) · [Gitee](https://gitee.com/wivaryn-apps/wivaryn)
 
 相关项目：[WPFDevelopers（Windows 客户端开发）](https://github.com/WPFDevelopersOrg/WPFDevelopers) · [WPFDevelopers.Avalonia（跨平台原生开发）](https://github.com/WPFDevelopersOrg/WPFDevelopers.Avalonia)
 
@@ -78,14 +78,15 @@ Wivaryn 使用系统 WebView，将 HTML、CSS 和 JavaScript 带入原生桌面�
 
 ## 示例代码
 
-仓库的 [samples](https://github.com/wivaryn/wivaryn/tree/main/samples) 目录包含可运行示例，另有 [模板项目](https://github.com/wivaryn/wivaryn/tree/main/templates/wivaryn)：
+仓库的 [samples](https://github.com/wivaryn-apps/wivaryn/tree/main/samples) 目录包含可运行示例，另有 [模板项目](https://github.com/wivaryn-apps/wivaryn/tree/main/templates/wivaryn)：
 
 | 示例 | 适合了解 |
 |---|---|
-| [Standalone](https://github.com/wivaryn/wivaryn/blob/main/samples/Standalone/Program.cs) | 独立 WebView、HTML、音视频及双向消息 |
-| [TrayDemo](https://github.com/wivaryn/wivaryn/blob/main/samples/TrayDemo/Program.cs) | 系统托盘、菜单及托盘生命周期 |
-| [WivarynDemo](https://github.com/wivaryn/wivaryn/blob/main/templates/wivaryn/WivarynDemo.csproj) | 模板项目、嵌入式网页及 Logo |
-| [CustomWindow](https://github.com/wivaryn/wivaryn/blob/main/samples/CustomWindow/Program.cs) | Windows 自定义标题栏和窗口管理 |
+| [OnlineDocs](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/OnlineDocs/Program.cs) | 在窗口中加载在线文档和本地加载提示 |
+| [Standalone](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/Standalone/Program.cs) | 独立 WebView、HTML、音视频及双向消息 |
+| [TrayDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/TrayDemo/Program.cs) | 系统托盘、菜单及托盘生命周期 |
+| [WivarynDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/templates/wivaryn/WivarynDemo.csproj) | 模板项目、嵌入式网页及 Logo |
+| [CustomWindow](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/CustomWindow/Program.cs) | Windows 自定义标题栏和窗口管理 |
 
 ## 界面展示
 
@@ -102,6 +103,12 @@ Wivaryn 使用系统 WebView，将 HTML、CSS 和 JavaScript 带入原生桌面�
     ![Linux 桌面中的 Wivaryn 模板应用](images/Linux.png)
 
     模板应用在 Linux 桌面中的运行画面。
+
+- **OnlineDocs · Windows**
+
+    ![OnlineDocs 示例在窗口中显示在线文档](images/OnlineWebpage.png)
+
+    在原生窗口中浏览在线 Wivaryn 使用文档。
 
 - **Standalone**
 
@@ -141,8 +148,8 @@ Wivaryn 使用系统 WebView，将 HTML、CSS 和 JavaScript 带入原生桌面�
 
 ## 相关链接
 
-- [GitHub 仓库](https://github.com/wivaryn/wivaryn)
-- [AtomGit 仓库](https://atomgit.com/wivaryn/wivaryn)
-- [Gitee 仓库](https://gitee.com/wivaryn/wivaryn)
+- [GitHub 仓库](https://github.com/wivaryn-apps/wivaryn)
+- [AtomGit 仓库](https://atomgit.com/wivaryn-apps/wivaryn)
+- [Gitee 仓库](https://gitee.com/wivaryn-apps/wivaryn)
 - [NuGet 包](https://www.nuget.org/packages/Wivaryn)
-- [README 快速介绍](https://github.com/wivaryn/wivaryn#readme)
+- [README 快速介绍](https://github.com/wivaryn-apps/wivaryn#readme)
