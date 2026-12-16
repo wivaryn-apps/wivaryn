@@ -28,7 +28,7 @@ BrowserApplication.Run();
 
 TrayDemo 在 Windows 默认使用深色窗口和菜单，可从托盘的 Theme 子菜单切换 Light 和 Dark；关闭窗口后仍可切换托盘菜单。窗口主题会影响共用同一 WebView2 用户配置的其他 WebView。Windows 主题菜单在系统绘制后覆盖子菜单箭头，使其颜色与文字一致；系统菜单行为保持不变，但绘制效果可能因 Windows 版本和 DPI 而异。这些主题 API 仅支持 Windows；macOS 和 Linux 使用系统原生窗口和菜单。
 
-更多菜单、勾选项和关闭窗口后留驻托盘的示例见 [TrayDemo](https://github.com/wivaryn/wivaryn/blob/main/samples/TrayDemo/Program.cs)。
+更多菜单、勾选项和关闭窗口后留驻托盘的示例见 [TrayDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/TrayDemo/Program.cs)。
 
 ## 编译与发布
 
@@ -42,7 +42,7 @@ dotnet build -c Release
 
 ### NativeAOT 发布
 
-模板和仓库示例已启用 NativeAOT。进入项目目录后执行：
+模板以及 `Standalone`、`TrayDemo` 示例已启用 NativeAOT。`OnlineDocs` 和 `CustomWindow` 示例默认使用常规构建。进入已启用 NativeAOT 的项目目录后执行：
 
 ```powershell
 dotnet publish .\MyWivarynApp.csproj -c Release -o .\publish
