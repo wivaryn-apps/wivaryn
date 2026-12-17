@@ -25,11 +25,13 @@ internal static class Program
             using var browser = new BrowserView(new BrowserOptions
             {
                 Title = "Wivaryn",
+//-:cnd:noEmit
 #if DEBUG
                 EnableDeveloperTools = true,
 #endif
+//+:cnd:noEmit
                 EnableDefaultContextMenu = true,
-                OpenExternalLinksInBrowser = false
+                OpenExternalLinksInBrowser = true
             });
             using var timeout = new CancellationTokenSource();
             bool smoke = args.Contains("--smoke-test");
