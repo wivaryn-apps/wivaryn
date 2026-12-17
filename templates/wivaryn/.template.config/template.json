@@ -6,8 +6,8 @@
   "shortName": "wivaryn",
   "sourceName": "WivarynDemo",
   "classifications": [
-    "Web",
-    "WebView"
+    "Desktop",
+    "Web"
   ],
   "tags": {
     "language": "C#",
