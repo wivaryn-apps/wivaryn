@@ -45,4 +45,4 @@ Windows 目标机必须安装 Microsoft Edge WebView2 Runtime；macOS 使用系�
 
 
 
-模板 demo 将 `BrowserOptions.OpenExternalLinksInBrowser` 设为 `false`，因此点击页面中的[Wivaryn 使用文档](https://wivaryn-apps.github.io/wivaryn/)会在当前应用窗口内加载，不会另外打开系统浏览器。其他应用默认会将用户点击的 HTTP/HTTPS 链接交给系统默认浏览器。
+模板 demo 将 `BrowserOptions.OpenExternalLinksInBrowser` 设为 `true`，因此点击页面中的[Wivaryn 使用文档](https://wivaryn-apps.github.io/wivaryn/)和项目链接会交给系统默认浏览器打开。
