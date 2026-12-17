@@ -6,6 +6,42 @@ namespace Wivaryn.Tests;
 public sealed class NativeApplicationTests
 {
     [NativeFact]
+    public void CanceledNavigationDoesNotRaiseError() => NativeLifecycleTests.RunSta(() =>
+    {
+        using var view = new BrowserView();
+        bool denied = false;
+        bool stillRunning = false;
+        view.PolicyDenied += (_, policy) => denied |= policy.StartsWith("navigation:", StringComparison.Ordinal);
+        view.MessageReceived += (_, message) =>
+        {
+            if (message == "still-running") { stillRunning = true; view.Close(); }
+        };
+        view.LoadApplication(new LocalApplication.Builder()
+            .AddText("/index.html", "text/html", """<script src="/cancel.js"></script>""")
+            .AddText("/cancel.js", "text/javascript", """
+                setTimeout(() => window.external.sendMessage('still-running'), 500);
+                location.href = 'https://example.invalid/';
+                """)
+            .Build());
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        view.Run(timeout.Token);
+        Assert.True(denied);
+        Assert.True(stillRunning);
+    });
+
+    [NativeFact]
+    public void FailedNavigationStillRaisesError() => NativeLifecycleTests.RunSta(() =>
+    {
+        using var view = new BrowserView(new BrowserOptions { OpenExternalLinksInBrowser = false });
+        string? error = null;
+        view.Error += (_, message) => { error = message; view.Close(); };
+        view.Navigate("http://127.0.0.1:1/");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        view.Run(timeout.Token);
+        Assert.StartsWith("Navigation failed (WebView2 status ", error);
+    });
+
+    [NativeFact]
     public void ApplicationBlocksSelectAllButPreservesTextSelection() =>
         VerifySelectionPolicy(localApplication: true);
 
