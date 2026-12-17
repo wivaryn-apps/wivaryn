@@ -106,7 +106,7 @@ Ubuntu 上若出现 `/snap/core20/.../libpthread.so.0` 与 `GLIBC_PRIVATE` 错�
 
 ## 命令行工具
 
-创建项目时，确认安装 Wivaryn CLI，即可使用以下命令。Visual Studio 用户也可以直接按 F5 运行，不需要安装 CLI。手动安装和更新方法见[快速开始](docs/getting-started.md#command-line-tools)。
+创建项目时，确认安装 Wivaryn CLI。安装后，在项目目录运行 `dotnet wivaryn dev` 启动开发，或运行 `dotnet wivaryn build` 发布应用。Visual Studio 用户也可以直接按 F5 运行，不需要安装 CLI。手动安装和更新方法见[快速开始](docs/getting-started.md#command-line-tools)。
 
 ```powershell
 dotnet wivaryn dev
