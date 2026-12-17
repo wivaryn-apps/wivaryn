@@ -5,7 +5,7 @@
   "name": "Wivaryn application",
   "shortName": "wivaryn",
   "sourceName": "WivarynDemo",
-  "classifications": [ "Web", "WebView" ],
+  "classifications": [ "Desktop", "Web" ],
   "tags": { "language": "C#", "type": "project" },
   "symbols": {
     "framework": {
@@ -28,7 +28,7 @@
       "args": {
         "executable": "dotnet",
         "args": "tool install Wivaryn.Cli --local --prerelease",
-        "redirectStandardOutput": false,
+        "redirectStandardOutput": true,
         "redirectStandardError": false
       },
       "manualInstructions": [
