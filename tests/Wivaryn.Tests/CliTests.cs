@@ -26,7 +26,7 @@ public sealed class CliTests
 
         Assert.Equal(expectedExitCode, process.ExitCode);
         Assert.Contains("dotnet wivaryn <dev|build>", output);
-        Assert.Contains("dotnet tool run wivaryn <dev|build>", output);
+        Assert.DoesNotContain("dotnet tool run wivaryn", output);
         Assert.Contains("dotnet wivaryn dev", output);
         Assert.Contains("dotnet wivaryn build -devtools", output);
         Assert.Contains("not suitable for the Mac App Store", output);
