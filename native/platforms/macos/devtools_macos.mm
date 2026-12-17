@@ -1,6 +1,10 @@
 #import <Cocoa/Cocoa.h>
 #import <WebKit/WebKit.h>
 
+@interface WKPreferences (WivarynDevelopmentInspector)
+- (void)_setDeveloperExtrasEnabled:(BOOL)enabled;
+@end
+
 @interface WKWebView (WivarynDevelopmentInspector)
 - (id)_inspector;
 @end
@@ -10,6 +14,16 @@
 - (void)show;
 - (void)close;
 @end
+
+extern "C" __attribute__((visibility("default")))
+const char* wb_macos_enable_developer_tools(void* webview) {
+    WKWebView* view = (__bridge WKWebView*)webview;
+    WKPreferences* preferences = view.configuration.preferences;
+    if (![preferences respondsToSelector:@selector(_setDeveloperExtrasEnabled:)])
+        return "WebKit does not provide local developer tools preferences.";
+    [preferences _setDeveloperExtrasEnabled:YES];
+    return nullptr;
+}
 
 extern "C" __attribute__((visibility("default")))
 const char* wb_macos_toggle_developer_tools(void* webview) {

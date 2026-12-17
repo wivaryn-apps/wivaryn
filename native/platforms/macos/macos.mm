@@ -132,6 +132,16 @@ WB_EXPORT void* WB_CALL wb_create(void* parent, const char* title, int width, in
                 fail(error ? error : "The macOS development inspector entry point is missing.");
                 return nullptr;
             }
+            auto enable = reinterpret_cast<DeveloperToolsShortcut>(
+                dlsym(state->developer_tools_library, "wb_macos_enable_developer_tools"));
+            if (!enable) {
+                fail("The macOS development inspector helper is outdated. Rebuild the application.");
+                return nullptr;
+            }
+            if (const char* error = enable((__bridge void*)state->view)) {
+                fail(error);
+                return nullptr;
+            }
             state->developer_tools_shortcut = shortcut;
         }
         state->view.navigationDelegate = state->delegate;
