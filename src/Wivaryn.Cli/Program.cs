@@ -21,7 +21,6 @@ internal static class Program
         if (args.Length == 0 || args[0] is "-h" or "--help")
         {
             Console.WriteLine("Usage: dotnet wivaryn <dev|build> [dotnet arguments]");
-            Console.WriteLine("   or: dotnet tool run wivaryn <dev|build> [dotnet arguments]");
             Console.WriteLine("   or: dotnet wivaryn --version");
             Console.WriteLine("   or: dotnet wivaryn -v");
             Console.WriteLine("Example: dotnet wivaryn dev");
