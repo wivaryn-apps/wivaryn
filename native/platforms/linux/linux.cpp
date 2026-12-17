@@ -205,7 +205,8 @@ static void* create_browser(void* parent, const char* application_id, const char
         G_CALLBACK(+[](WebKitWebView*, WebKitLoadEvent, const gchar*, GError* error, gpointer data) -> gboolean {
             auto* state = static_cast<Browser*>(data);
             state->failed_navigation = true;
-            state->emit(3, error->message);
+            if (!g_error_matches(error, WEBKIT_NETWORK_ERROR, WEBKIT_NETWORK_ERROR_CANCELLED))
+                state->emit(3, error->message);
             return TRUE;
         }), state.get());
     g_signal_connect(state->view, "web-process-terminated",
