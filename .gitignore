@@ -430,3 +430,4 @@ FodyWeavers.xsd
 #*.lscache
 
 .vscode/
+**/.DS_Store
