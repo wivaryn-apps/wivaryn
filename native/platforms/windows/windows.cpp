@@ -342,17 +342,24 @@ void initialize_controller(const Owner& state, ICoreWebView2Controller* controll
             [weak](ICoreWebView2* view, ICoreWebView2NavigationCompletedEventArgs* args) -> HRESULT {
                 if (auto state = weak.lock(); state && state->alive) {
                     BOOL success = FALSE;
-                    args->get_IsSuccess(&success);
+                    HRESULT result = args->get_IsSuccess(&success);
+                    if (FAILED(result)) {
+                        state->emit(3, hresult("Get navigation result", result));
+                        return S_OK;
+                    }
                     if (success) {
                         LPWSTR source = nullptr;
-                        const HRESULT result = view->get_Source(&source);
+                        result = view->get_Source(&source);
                         if (SUCCEEDED(result)) state->emit(1, utf8(source));
                         else state->emit(3, hresult("Get navigation URL", result));
                         CoTaskMemFree(source);
                     } else {
                         COREWEBVIEW2_WEB_ERROR_STATUS status{};
-                        args->get_WebErrorStatus(&status);
-                        state->emit(3, "Navigation failed (WebView2 status " + std::to_string(status) + ").");
+                        result = args->get_WebErrorStatus(&status);
+                        if (FAILED(result))
+                            state->emit(3, hresult("Get navigation error", result));
+                        else if (status != COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED)
+                            state->emit(3, "Navigation failed (WebView2 status " + std::to_string(status) + ").");
                     }
                 }
                 return S_OK;
