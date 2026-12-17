@@ -16,7 +16,7 @@ dotnet run
 
 创建项目时确认安装工具，即可获取最新的项目本地 CLI（包含预览版）；如未安装，请先在项目目录运行 `dotnet tool install Wivaryn.Cli --local --prerelease`。安装会把选中的版本写入工具清单，请将其提交到版本控制；其他开发者或 CI 执行 `dotnet tool restore` 即可恢复相同版本。已有项目使用 `dotnet tool update Wivaryn.Cli --local --prerelease` 主动升级，无需同步升级 Wivaryn 应用包。
 
-安装后，.NET 显示的 `dotnet wivaryn` 和 `dotnet tool run wivaryn` 是两种调用方式，均需在后面指定 `dev` 或 `build`，例如 `dotnet wivaryn dev`。
+安装后，在项目目录运行 `dotnet wivaryn dev` 启动开发，或运行 `dotnet wivaryn build` 发布应用。
 
 CLI 以 .NET 8 为目标，未安装 .NET 8 时允许使用更高大版本运行时启动；应用本身仍需目标框架对应的 SDK 和运行时。默认模板目标为 `net8.0`，仅安装 .NET 11 时可在创建项目时指定 `--framework net11.0`。
 
@@ -50,4 +50,4 @@ Windows 目标机必须安装 Microsoft Edge WebView2 Runtime；macOS 使用系�
 模板的 Debug 构建默认启用开发者工具，包括 Visual Studio F5 和默认的 `dotnet run`；Release 默认关闭，需要时可用 `dotnet wivaryn build -devtools` 显式开启。Windows 可按 F12 或 Ctrl+Shift+I，Linux 可按 Ctrl+Shift+I。macOS 13.3 或更高版本可通过 Safari 的“开发”菜单检查应用 WebView；使用 `dotnet wivaryn dev` 或 `dotnet wivaryn build -devtools` 时也可按 Command+Option+I。快捷键使用 CLI 自带的 WebKit 私有 API，因此启用该选项的 macOS 构建不适用于 Mac App Store；普通 Release 不含该开发库。更多信息见 [Wivaryn 文档](https://wivaryn-apps.github.io/wivaryn/browser/#developer-tools)。
 
 
-模板 demo 将 `BrowserOptions.OpenExternalLinksInBrowser` 设为 `false`，因此点击页面中的[Wivaryn 使用文档](https://wivaryn-apps.github.io/wivaryn/)会在当前应用窗口内加载，不会另外打开系统浏览器。其他应用默认会将用户点击的 HTTP/HTTPS 链接交给系统默认浏览器。
+模板 demo 将 `BrowserOptions.OpenExternalLinksInBrowser` 设为 `true`，因此点击页面中的[Wivaryn 使用文档](https://wivaryn-apps.github.io/wivaryn/)和项目链接会交给系统默认浏览器打开。
