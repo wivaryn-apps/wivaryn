@@ -42,27 +42,23 @@ dotnet build -c Release
 
 ### NativeAOT 发布
 
-模板以及 `Standalone`、`TrayDemo` 示例已启用 NativeAOT。`OnlineDocs` 和 `CustomWindow` 示例默认使用常规构建。进入已启用 NativeAOT 的项目目录后执行：
+模板以及 `Standalone`、`TrayDemo` 示例已启用 NativeAOT。`OnlineDocs` 和 `CustomWindow` 示例默认使用常规构建。安装 [Wivaryn CLI](getting-started.md#command-line-tools) 后，在模板项目目录中运行 `dotnet wivaryn build` 即可发布当前系统和架构的版本。CLI 默认选择当前系统和架构；`-o` 用于自定义输出目录，只有需要指定不同目标时才使用 `-r <RID>`。跨系统或架构发布受 NativeAOT 支持范围和本机工具链限制，建议在对应目标系统上构建。在 Windows x64 上只需自定义输出目录时，**无需指定 `-r`**：
 
 ```powershell
-dotnet publish .\MyWivarynApp.csproj -c Release -o .\publish
+dotnet wivaryn build -o .\publish
 ```
 
 在 Windows x64 上，发布目录应包含单个 `MyWivarynApp.exe`；双击即可启动。目标机仍需安装 Microsoft Edge WebView2 Runtime。
 
-Linux/macOS 发布应针对目标 RID。应在相应目标平台发布，并确认已安装 .NET NativeAOT 所需本机编译工具链：
+在 Linux 或 macOS 上也可直接针对当前系统和架构发布，**无需指定 `-r`**。macOS 上 `dotnet wivaryn build` 会生成 `.app` 应用包；Linux 上会生成可执行文件。请在相应目标平台发布，并确认已安装 .NET NativeAOT 所需本机编译工具链：
 
 ```bash
-# Linux x64
-dotnet publish ./MyWivarynApp.csproj -c Release -r linux-x64 -o ./publish
-./publish/MyWivarynApp
-
-# macOS Apple Silicon
-dotnet publish ./MyWivarynApp.csproj -c Release -r osx-arm64 -o ./publish
-./publish/MyWivarynApp
+dotnet wivaryn build -o ./publish
 ```
 
-Linux ARM64 使用 `linux-arm64`，macOS Intel 使用 `osx-x64`。RID 必须与目标机器匹配；不能把某个架构生成的程序直接当作另一架构发布物。
+macOS 的应用包位于 `./publish/MyWivarynApp.app`，Linux 则可直接运行 `./publish/MyWivarynApp`。
+
+未安装 CLI 时，或发布仓库中已启用 NativeAOT 的示例时，可在相应项目目录运行 `dotnet publish -c Release -r <RID> -o <输出目录>`。
 
 ## 目标机器运行依赖
 
