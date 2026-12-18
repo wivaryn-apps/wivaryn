@@ -15,28 +15,32 @@ Windows 上创建 WebView 的线程必须是 STA 线程；模板已在 `Main` �
 
 ## 2. 安装模板并创建项目
 
-以下命令安装最新模板包，包括预览版：
+根据 `dotnet --version` 显示的 SDK 版本，选择以下命令安装最新模板包，包括预览版：
 
-```powershell
+```bash
+# .NET SDK 8 或 9
 dotnet new install 'Wivaryn::*-*'
-dotnet new wivaryn -n MyWivarynApp -o .\MyWivarynApp
+
+# .NET SDK 10 或 11
+dotnet new install 'Wivaryn@*-*'
+```
+
+SDK 9.0.200 及以上也支持 `@`，可使用后一条命令避免 `::` 弃用提示。
+
+Windows、Linux 和 macOS 上均可使用以下命令创建项目：
+
+```sh
+dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp
 ```
 
 `-n` 用于指定生成的项目名称，`-o` 用于指定输出目录；请将 `MyWivarynApp` 替换为自己的项目名称。
 
-默认目标框架为 .NET 8。要使用其他受支持框架，指定 `--framework`，并确认已安装相应 SDK：
+默认目标框架为 .NET 8。在 Windows、Linux 和 macOS 上，都可以用 `--framework` 选择其他受支持框架；请确认已安装相应 SDK：
 
-```powershell
-dotnet new wivaryn -n MyWivarynApp -o .\MyWivarynApp --framework net9.0
-dotnet new wivaryn -n MyWivarynApp -o .\MyWivarynApp --framework net10.0
-dotnet new wivaryn -n MyWivarynApp -o .\MyWivarynApp --framework net11.0
-```
-
-Linux 和 macOS 的 bash/zsh ：
-
-```bash
-dotnet new install 'Wivaryn::*-*'
+```sh
+dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net9.0
 dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net10.0
+dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net11.0
 ```
 
 已有项目可在项目目录中添加或更新到最新兼容版本（包含预览版）：
@@ -47,18 +51,20 @@ dotnet add package Wivaryn --prerelease
 
 命令会将选中的版本写入项目文件；后续更新需要重新运行命令。
 
-进入项目目录并启动：
+进入项目目录：
 
-```powershell
-cd .\MyWivarynApp
-dotnet run
+```sh
+cd MyWivarynApp
 ```
 
-在 Linux/macOS 上：
+开发时运行热重载：
 
-```bash
-cd ./MyWivarynApp
-dotnet run
+```sh
+```
+
+发布 NativeAOT 单文件：
+
+```sh
 ```
 
 模板创建的项目会将前端文件作为程序集资源嵌入，并配置为 NativeAOT 应用。修改网页后重新运行即可验证界面。
@@ -86,7 +92,7 @@ dotnet run
 dotnet run --project .\samples\OnlineDocs\OnlineDocs.csproj
 dotnet run --project .\samples\Standalone\Standalone.csproj
 dotnet run --project .\samples\TrayDemo\TrayDemo.csproj
-dotnet run --project .\templates\wivaryn\WivarynDemo.csproj
+dotnet run --project .\templates\wivaryn\WivarynTemplate.csproj
 dotnet run --project .\samples\CustomWindow\CustomWindow.csproj
 ```
 
@@ -104,16 +110,25 @@ dotnet run --project .\samples\CustomWindow\CustomWindow.csproj
 
 ### `No templates or subcommands found`
 
-确认模板安装成功，并检查命令中的模板包版本：
+确认模板安装成功：
 
 ```powershell
 dotnet new list wivaryn
-dotnet new install 'Wivaryn::*-*'
 ```
+
+如需重新安装，请使用上方与 SDK 版本对应的安装命令。
 
 ### 找不到 .NET SDK
 
 执行 `dotnet --list-sdks` 检查 SDK。目标 `net10.0` 或 `net11.0` 时，机器必须安装相应版本 SDK；仅安装运行时不够。
+
+### 发布提示引用的 `src\Wivaryn\Wivaryn.csproj` 不存在
+
+
+```powershell
+dotnet add package Wivaryn --prerelease
+```
+
 
 
 
