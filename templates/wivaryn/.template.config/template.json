@@ -4,7 +4,7 @@
   "identity": "Wivaryn.Console",
   "name": "Wivaryn application",
   "shortName": "wivaryn",
-  "sourceName": "WivarynDemo",
+  "sourceName": "WivarynTemplate",
   "classifications": [
     "Desktop",
     "Web"
