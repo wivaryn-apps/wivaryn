@@ -1,5 +1,6 @@
 using Wivaryn.Cli;
 using System.Runtime.InteropServices;
+using System.Xml.Linq;
 using Xunit;
 
 namespace Wivaryn.Tests;
@@ -155,6 +156,75 @@ public sealed class CliTests
 
         Assert.NotNull(info);
         Assert.Equal(new[] { "publish", "--configuration=Debug" }, info.ArgumentList);
+    }
+
+    [Fact]
+    public void MacBuildPlanUsesProjectNameConfigIconAndOutputDirectory()
+    {
+        var directory = Directory.CreateTempSubdirectory("wivaryn-cli-test-");
+        try
+        {
+            string projectPath = Path.Combine(directory.FullName, "MyApp.csproj");
+            string iconPath = Path.Combine(directory.FullName, "app-icon.png");
+            File.WriteAllText(projectPath,
+                "<Project><PropertyGroup><AssemblyName>SampleApp</AssemblyName></PropertyGroup></Project>");
+            File.WriteAllBytes(iconPath, []);
+            File.WriteAllText(Path.Combine(directory.FullName, "wivaryn.json"),
+                """{"title":"Sample App","icon":"app-icon.png","macIcon":"app-icon.png"}""");
+
+            MacAppBundle bundle = MacAppBundle.Create(["build", "-o", "dist"], directory.FullName);
+            Assert.Equal(Path.Combine(directory.FullName, "dist", "SampleApp.app"), bundle.BundlePath);
+
+            var startInfo = Program.CreateStartInfo(["build", "-o", "dist"])!;
+            bundle.UseTemporaryPublishDirectory(startInfo);
+            Assert.DoesNotContain("dist", startInfo.ArgumentList);
+            Assert.Equal(bundle.PublishDirectory, startInfo.ArgumentList[^1]);
+            Assert.Equal("-o", startInfo.ArgumentList[^2]);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("-r", "linux-x64")]
+    [InlineData("--runtime=win-x64", null)]
+    [InlineData("-p:RuntimeIdentifier=linux-arm64", null)]
+    public void MacBuildSkipsAppPackagingForExplicitNonMacRuntime(string option, string? value)
+    {
+        string[] args = value is null ? ["build", option] : ["build", option, value];
+        Assert.True(MacAppBundle.HasExplicitNonMacOSRuntime(args));
+    }
+
+    [Theory]
+    [InlineData("-r", "osx-arm64")]
+    [InlineData("--runtime=osx-x64", null)]
+    public void MacBuildPackagesExplicitMacRuntime(string option, string? value)
+    {
+        string[] args = value is null ? ["build", option] : ["build", option, value];
+        Assert.False(MacAppBundle.HasExplicitNonMacOSRuntime(args));
+    }
+
+    [Fact]
+    public void MacAppInfoPlistNamesExecutableAndGeneratedIcon()
+    {
+        XDocument plist = MacAppBundle.CreateInfoPlist(
+            "SampleApp", "Sample Application", "com.example.sampleapp", hasIcon: true);
+        XElement dictionary = plist.Root!.Element("dict")!;
+        List<XElement> entries = dictionary.Elements().ToList();
+
+        string GetString(string key)
+        {
+            int index = entries.FindIndex(element => element.Name == "key" && element.Value == key);
+            Assert.True(index >= 0);
+            return entries[index + 1].Value;
+        }
+
+        Assert.Equal("SampleApp", GetString("CFBundleExecutable"));
+        Assert.Equal("Sample Application", GetString("CFBundleDisplayName"));
+        Assert.Equal("com.example.sampleapp", GetString("CFBundleIdentifier"));
+        Assert.Equal("AppIcon", GetString("CFBundleIconFile"));
     }
 
     [Theory]
