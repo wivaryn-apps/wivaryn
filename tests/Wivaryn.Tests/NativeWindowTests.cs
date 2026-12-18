@@ -179,7 +179,7 @@ public sealed partial class NativeWindowTests
 
     private static void VerifyBackgroundRestore(int idleSeconds, bool maximized = false) => NativeLifecycleTests.RunSta(() =>
     {
-        using var view = new BrowserView(new BrowserOptions { UseCustomTitleBar = true, CenterOnCursorScreen = true });
+        using var view = new BrowserView(new BrowserOptions { UseCustomTitleBar = true });
         var messages = new HashSet<string>();
         int navigations = 0;
         view.MessageReceived += (_, text) => messages.Add(text);
@@ -452,6 +452,29 @@ public sealed partial class NativeWindowTests
     });
 
     [NativeFact]
+    public void DefaultStartupCentersOnCursorMonitor() => NativeLifecycleTests.RunSta(() =>
+    {
+        nint previous = SetThreadDpiAwarenessContext(-4);
+        Assert.NotEqual(0, previous);
+        try
+        {
+            Assert.True(GetCursorPos(out var cursor));
+            nint monitorHandle = MonitorFromPoint(cursor, 2);
+            var monitor = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            Assert.True(GetMonitorInfo(monitorHandle, ref monitor));
+            using var view = new BrowserView();
+            Assert.True(GetWindowRect(view.NativeHandle, out var actual));
+            int width = Math.Min(1024, (monitor.Work.Right - monitor.Work.Left) * 9 / 10);
+            int height = Math.Min(768, (monitor.Work.Bottom - monitor.Work.Top) * 9 / 10);
+            Assert.Equal(monitor.Work.Left + (monitor.Work.Right - monitor.Work.Left - width) / 2, actual.Left);
+            Assert.Equal(monitor.Work.Top + (monitor.Work.Bottom - monitor.Work.Top - height) / 2, actual.Top);
+            Assert.Equal(width, actual.Right - actual.Left);
+            Assert.Equal(height, actual.Bottom - actual.Top);
+        }
+        finally { Assert.NotEqual(0, SetThreadDpiAwarenessContext(previous)); }
+    });
+
+    [NativeFact]
     public void StartupCenteringCreatesWindowOnTargetMonitorBeforeFirstActivation() => NativeLifecycleTests.RunSta(() =>
     {
         nint original = SetThreadDpiAwarenessContext(-4);
@@ -530,7 +553,7 @@ public sealed partial class NativeWindowTests
                         using var view = new BrowserView(new BrowserOptions
                         {
                             Title = title, Width = requestedWidth, Height = requestedHeight,
-                            UseCustomTitleBar = customChrome, CenterOnCursorScreen = true
+                            UseCustomTitleBar = customChrome
                         });
                         Assert.True(AreDpiAwarenessContextsEqual(GetThreadDpiAwarenessContext(), context));
                         Assert.NotEqual(0, SetThreadDpiAwarenessContext(-4));
@@ -726,6 +749,54 @@ public sealed partial class NativeWindowTests
         Assert.False(other.IsOpen);
     });
 
+    [NativeFact]
+    public void OwnedMessageBoxIsModalToItsBrowserWindow() => NativeLifecycleTests.RunSta(() =>
+    {
+        using var view = new BrowserView();
+        nint owner = view.NativeHandle;
+        Assert.Throws<ArgumentException>(() => NativeMessageBox.Show(view, ""));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            NativeMessageBox.Show(view, "message", icon: (NativeMessageBoxIcon)int.MaxValue));
+        Task.Run(() =>
+            Assert.Throws<InvalidOperationException>(() => NativeMessageBox.Show(view, "message")))
+            .GetAwaiter().GetResult();
+        bool activated = false;
+        bool correctOwner = false;
+        bool ownerDisabled = false;
+        CbtProc callback = (code, window, data) =>
+        {
+            var title = new System.Text.StringBuilder(128);
+            if (code == 5 && GetWindowText(window, title, title.Capacity) > 0
+                && title.ToString() == "Owned message box")
+            {
+                activated = true;
+                correctOwner = GetWindow(window, 4) == owner;
+                ownerDisabled = !IsWindowEnabled(owner);
+                PostMessage(window, 0x0010, 0, 0);
+            }
+            return CallNextHookEx(0, code, window, data);
+        };
+        nint hook = SetWindowsHookEx(5, callback, 0, GetCurrentThreadId());
+        Assert.NotEqual(0, hook);
+        try
+        {
+            NativeMessageBox.Show(view, "message", "Owned message box", NativeMessageBoxIcon.Warning);
+        }
+        finally
+        {
+            UnhookWindowsHookEx(hook);
+            GC.KeepAlive(callback);
+        }
+        Assert.True(activated);
+        Assert.True(correctOwner);
+        Assert.True(ownerDisabled);
+        Assert.True(IsWindowEnabled(owner));
+        view.Close();
+        Assert.Throws<InvalidOperationException>(() => NativeMessageBox.Show(view, "message"));
+        view.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => NativeMessageBox.Show(view, "message"));
+    });
+
     [StructLayout(LayoutKind.Sequential)]
     private struct Rect { internal int Left, Top, Right, Bottom; }
     [StructLayout(LayoutKind.Sequential)]
@@ -757,6 +828,16 @@ public sealed partial class NativeWindowTests
     private static partial nint CallNextHookEx(nint hook, int code, nint window, nint data);
     [LibraryImport("kernel32.dll")]
     private static partial uint GetCurrentThreadId();
+    [LibraryImport("user32.dll")]
+    private static partial nint GetWindow(nint window, uint command);
+    [DllImport("user32.dll", EntryPoint = "GetWindowTextW", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowText(nint window, System.Text.StringBuilder text, int maxCount);
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsWindowEnabled(nint window);
+    [LibraryImport("user32.dll", EntryPoint = "PostMessageW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool PostMessage(nint window, uint message, nuint wparam, nint lparam);
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private delegate bool MonitorEnumProc(nint monitor, nint dc, nint bounds, nint data);
