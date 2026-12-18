@@ -22,7 +22,6 @@ internal static class Program
                 Width = 1200,
                 Height = 780,
                 UseCustomTitleBar = true,
-                CenterOnCursorScreen = true,
                 EnableDeveloperTools = true,
                 EnableDefaultContextMenu = false
             });
