@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ApplicationIcon>wwwroot\app-icon.ico</ApplicationIcon>
+    <TargetFramework>net8.0</TargetFramework>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+    <OutputType Condition="'$(Configuration)' == 'Release' And $(RuntimeIdentifier.StartsWith('win-'))">WinExe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PublishAot>true</PublishAot>
+    <RollForward>LatestMajor</RollForward>
+    <WivarynSamplePackageVersion Condition="'$(WivarynSamplePackageVersion)' == ''">__WIVARYN_PACKAGE_VERSION__</WivarynSamplePackageVersion>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Wivaryn" Version="$(WivarynSamplePackageVersion)" />
+    <EmbeddedResource Include="wwwroot\index.html" LogicalName="WivarynTemplate.IndexHtml" />
+    <EmbeddedResource Include="wwwroot\logo.png" LogicalName="WivarynTemplate.Logo" />
+    <None Include="wwwroot\logo.png" Link="logo.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="wwwroot\app-icon.png" Link="app-icon.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="wwwroot\app-icon.ico" Link="app-icon.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="wivaryn.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
