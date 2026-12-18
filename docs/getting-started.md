@@ -15,28 +15,32 @@ Windows 上创建 WebView 的线程必须是 STA 线程；模板已在 `Main` �
 
 ## 2. 安装模板并创建项目
 
-以下命令安装最新模板包，包括预览版：
+根据 `dotnet --version` 显示的 SDK 版本，选择以下命令安装最新模板包，包括预览版：
 
-```powershell
+```bash
+# .NET SDK 8 或 9
 dotnet new install 'Wivaryn::*-*'
-dotnet new wivaryn -n MyWivarynApp -o .\MyWivarynApp
+
+# .NET SDK 10 或 11
+dotnet new install 'Wivaryn@*-*'
+```
+
+SDK 9.0.200 及以上也支持 `@`，可使用后一条命令避免 `::` 弃用提示。
+
+Windows、Linux 和 macOS 上均可使用以下命令创建项目：
+
+```sh
+dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp
 ```
 
 `-n` 用于指定生成的项目名称，`-o` 用于指定输出目录；请将 `MyWivarynApp` 替换为自己的项目名称。
 
-默认目标框架为 .NET 8。要使用其他受支持框架，指定 `--framework`，并确认已安装相应 SDK：
+默认目标框架为 .NET 8。在 Windows、Linux 和 macOS 上，都可以用 `--framework` 选择其他受支持框架；请确认已安装相应 SDK：
 
-```powershell
-dotnet new wivaryn -n MyWivarynApp -o .\MyWivarynApp --framework net9.0
-dotnet new wivaryn -n MyWivarynApp -o .\MyWivarynApp --framework net10.0
-dotnet new wivaryn -n MyWivarynApp -o .\MyWivarynApp --framework net11.0
-```
-
-Linux 和 macOS 的 bash/zsh ：
-
-```bash
-dotnet new install 'Wivaryn::*-*'
+```sh
+dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net9.0
 dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net10.0
+dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net11.0
 ```
 
 已有项目可在项目目录中添加或更新到最新兼容版本（包含预览版）：
@@ -47,18 +51,22 @@ dotnet add package Wivaryn --prerelease
 
 命令会将选中的版本写入项目文件；后续更新需要重新运行命令。
 
-进入项目目录并启动：
+进入项目目录：
 
-```powershell
-cd .\MyWivarynApp
-dotnet run
+```sh
+cd MyWivarynApp
 ```
 
-在 Linux/macOS 上：
+开发时运行热重载：
 
-```bash
-cd ./MyWivarynApp
-dotnet run
+```sh
+dotnet wivaryn dev
+```
+
+发布 NativeAOT 单文件：
+
+```sh
+dotnet wivaryn build
 ```
 
 模板创建的项目会将前端文件作为程序集资源嵌入，并配置为 NativeAOT 应用。修改网页后重新运行即可验证界面。
@@ -72,7 +80,7 @@ dotnet wivaryn dev
 dotnet wivaryn build
 ```
 
-`dev` 调用 `dotnet watch run`；`build` 调用 `dotnet publish -c Release`，默认使用模板配置的当前平台 RID，生成 NativeAOT 单文件。可传入 `-r` 指定目标 RID、`-o` 指定输出目录。Test、UAT、Prod 部署都使用 `build`。新模板的 Debug 构建默认启用开发者工具，Release 默认关闭；需要时可用 `dotnet wivaryn build -devtools` 显式启用。启用该选项的 macOS 构建包含 WebKit 私有 API helper，不适用于 Mac App Store。
+`dev` 调用 `dotnet watch run`；`build` 调用 `dotnet publish -c Release`，默认使用模板配置的当前平台 RID，生成 NativeAOT 单文件。可传入 `-r` 指定目标 RID、`-o` 指定输出目录。macOS 上，`build` 会自动将发布结果打包为 `<输出目录>/<项目名>.app`，并根据 `wivaryn.json` 的 `macIcon`（或 `icon`）生成 Finder 图标；默认输出目录为项目下的 `publish`，默认模板已配置示例图标。Test、UAT、Prod 部署都使用 `build`。新模板的 Debug 构建默认启用开发者工具，Release 默认关闭；需要时可用 `dotnet wivaryn build -devtools` 显式启用。启用该选项的 macOS 构建包含 WebKit 私有 API helper，不适用于 Mac App Store。
 
 如果创建项目时未安装 CLI，可在项目目录手动安装；已安装时可按需更新：
 
@@ -94,7 +102,7 @@ dotnet tool update Wivaryn.Cli --local --prerelease
 dotnet run --project .\samples\OnlineDocs\OnlineDocs.csproj
 dotnet run --project .\samples\Standalone\Standalone.csproj
 dotnet run --project .\samples\TrayDemo\TrayDemo.csproj
-dotnet run --project .\templates\wivaryn\WivarynDemo.csproj
+dotnet run --project .\templates\wivaryn\WivarynTemplate.csproj
 dotnet run --project .\samples\CustomWindow\CustomWindow.csproj
 ```
 
@@ -112,16 +120,28 @@ dotnet run --project .\samples\CustomWindow\CustomWindow.csproj
 
 ### `No templates or subcommands found`
 
-确认模板安装成功，并检查命令中的模板包版本：
+确认模板安装成功：
 
 ```powershell
 dotnet new list wivaryn
-dotnet new install 'Wivaryn::*-*'
 ```
+
+如需重新安装，请使用上方与 SDK 版本对应的安装命令。
 
 ### 找不到 .NET SDK
 
 执行 `dotnet --list-sdks` 检查 SDK。目标 `net10.0` 或 `net11.0` 时，机器必须安装相应版本 SDK；仅安装运行时不够。
+
+### 发布提示引用的 `src\Wivaryn\Wivaryn.csproj` 不存在
+
+这是旧模板生成的仓库相对项目引用，不是 CLI 还原失败。独立应用应使用 NuGet 包，无需克隆 Wivaryn 源码。删除生成项目文件中指向 `..\..\src\Wivaryn\Wivaryn.csproj` 的 `ProjectReference`，然后在项目目录运行：
+
+```powershell
+dotnet add package Wivaryn --prerelease
+dotnet wivaryn build
+```
+
+如果项目已有带条件的 `Wivaryn` `PackageReference`，请先删除其 `Condition`，让包引用始终生效。本地开发版模板应使用同次构建的 `Wivaryn` 包，并配置相应的本地 NuGet 源，避免使用缺少新 API 的旧包。更新 CLI 不会修改已生成的项目文件。
 
 ### CLI 提示必须安装 .NET 8，但机器已安装更新版本
 
