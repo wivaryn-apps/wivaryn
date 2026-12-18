@@ -21,21 +21,25 @@
 
 ## 安装模板
 
-安装最新模板（包含预览版）并创建默认的 .NET 8 项目：
+根据 `dotnet --version` 显示的 SDK 版本，选择以下命令安装最新模板（包含预览版）：
 
-```powershell
+```bash
+# .NET SDK 8 或 9
 dotnet new install 'Wivaryn::*-*'
-dotnet new wivaryn -n MyWivarynApp -o .\MyWivarynApp
+
+# .NET SDK 10 或 11
+dotnet new install 'Wivaryn@*-*'
+```
+
+SDK 9.0.200 及以上也支持 `@`，可使用后一条命令避免 `::` 弃用提示。
+
+Windows、Linux 和 macOS 上均可使用以下命令创建项目：
+
+```sh
+dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp
 ```
 
 `-n` 用于指定生成的项目名称，`-o` 用于指定输出目录；请将 `MyWivarynApp` 替换为自己的项目名称。
-
-Linux 和 macOS 使用 bash/zsh 时，命令如下：
-
-```bash
-dotnet new install 'Wivaryn::*-*'
-dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp
-```
 
 `MyWivarynApp` 和 `./MyWivarynApp` 都表示当前目录下的普通目录。bash/zsh 中不要使用未加引号的 `.\MyWivarynApp`，否则可能创建隐藏目录 `.MyWivarynApp`；可用 `ls -a` 查看。
 
@@ -47,58 +51,47 @@ dotnet add package Wivaryn --prerelease
 
 该命令会将选中的版本写入项目文件；后续更新需要重新运行命令。
 
-模板默认目标框架为 .NET 8。要使用 .NET 9、10 或 11，创建时用 `--framework` 选择，并安装相应版本的 .NET SDK：
+模板默认目标框架为 .NET 8。在 Windows、Linux 和 macOS 上，都可以用 `--framework` 选择 .NET 9、10 或 11；请先安装相应版本的 .NET SDK：
 
-```powershell
-dotnet new wivaryn -n MyWivarynApp -o .\MyWivarynApp --framework net9.0
-dotnet new wivaryn -n MyWivarynApp -o .\MyWivarynApp --framework net10.0
-dotnet new wivaryn -n MyWivarynApp -o .\MyWivarynApp --framework net11.0
-```
-
-Linux/macOS 下同样可以使用 `--framework`，例如：
-
-```bash
+```sh
 dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net9.0
 dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net10.0
 dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net11.0
 ```
 
-进入项目目录后，可直接运行或编译：
+进入项目目录：
+
+```sh
+cd MyWivarynApp
+```
+
+开发时运行热重载：
+
+```sh
+```
+
+发布 NativeAOT 单文件：
+
+```sh
+```
+
+
+编译当前环境可用的版本：
+
+```sh
+```
+
+在 Windows x64 上，只需自定义输出目录时，**无需指定 `-r`**：
 
 ```powershell
-cd .\MyWivarynApp
-dotnet run -- --smoke-test
-dotnet build -c Release
 ```
 
-Linux/macOS 下：
 
 ```bash
-cd ./MyWivarynApp
-dotnet run -- --smoke-test
-dotnet build -c Release
 ```
 
-`build` 是常规编译，不会生成单文件。模板已启用 NativeAOT；在对应目标操作系统上执行下列命令，按目标架构选择 RID。每条命令发布一个可执行文件。
+只有需要显式指定不同的目标系统或架构时，才使用 `-r <RID>`；跨系统或架构发布受 NativeAOT 支持范围和本机工具链限制。
 
-```powershell
-# Windows x64
-dotnet publish .\MyWivarynApp.csproj -c Release -r win-x64 -o .\publish\win-x64
-```
-
-```bash
-# Linux x64
-dotnet publish ./MyWivarynApp.csproj -c Release -r linux-x64 -o ./publish/linux-x64
-
-# Linux ARM64
-dotnet publish ./MyWivarynApp.csproj -c Release -r linux-arm64 -o ./publish/linux-arm64
-
-# macOS Apple Silicon
-dotnet publish ./MyWivarynApp.csproj -c Release -r osx-arm64 -o ./publish/osx-arm64
-
-# macOS Intel
-dotnet publish ./MyWivarynApp.csproj -c Release -r osx-x64 -o ./publish/osx-x64
-```
 
 Windows 目标机必须有 Microsoft Edge WebView2 Runtime；macOS 使用系统自带的 WKWebView，无需额外安装；Linux 运行前需安装 WebKitGTK 4.1，使用系统托盘时还需要 AppIndicator 运行时。
 
@@ -119,6 +112,14 @@ NativeMessageBox.Show(
     "提示",
     NativeMessageBoxIcon.Warning);
 ```
+
+需要让消息框归属于主窗口时，在窗口创建线程传入独立的 `BrowserView`：
+
+```csharp
+NativeMessageBox.Show(browser, "操作无法完成。", "提示", NativeMessageBoxIcon.Warning);
+```
+
+此重载使用原生窗口模态提示（macOS 为窗口 sheet），需要更新后的原生桥接库；无 owner 的重载仍可在浏览器启动失败时使用。Linux 的有 owner 消息框使用 GTK，无需 `zenity` 或 `kdialog`。
 
 ## 外部链接
 
@@ -146,7 +147,8 @@ using var browser = new BrowserView(new BrowserOptions
 | [OnlineDocs](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/OnlineDocs/Program.cs) | 在原生窗口中加载在线 Wivaryn 使用文档 |
 | [Standalone](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/Standalone/Program.cs) | Web 页面、音视频及 C# / JavaScript 消息通信 |
 | [TrayDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/TrayDemo/Program.cs) | Web 窗口、系统托盘、菜单和事件（关闭窗口后可从托盘菜单退出） |
-| [WivarynDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/templates/wivaryn/WivarynDemo.csproj) | 模板项目，展示嵌入的网页和 Logo |
+| [NativeMessageBoxDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/NativeMessageBoxDemo/Program.cs) | 原生警告框和 Wivaryn 应用图标 |
+| [WivarynTemplate](https://github.com/wivaryn-apps/wivaryn/blob/main/templates/wivaryn/WivarynTemplate.csproj) | 模板项目，展示嵌入的网页和 Logo |
 | [CustomWindow](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/CustomWindow/Program.cs) | 自定义标题栏、窗口控制及桌面客户端界面（Windows，仅界面演示） |
 
 ### 界面截图
@@ -175,7 +177,15 @@ using var browser = new BrowserView(new BrowserOptions
 
 ![CustomWindow 示例截图](https://raw.githubusercontent.com/wivaryn-apps/wivaryn/main/docs/images/CustomWindow.png)
 
-示例项目通过 NuGet 包 `Wivaryn` 引用库及原生桥接资产，仓库内的版本由 `Directory.Build.props` 统一指定。新包发布后，不需要先在仓库中构建桥接库；版本尚未发布时，需要配置包含该版本的本地包源。
+除 `NativeMessageBoxDemo` 外，示例项目通过 NuGet 包 `Wivaryn` 引用库及原生桥接资产，仓库内的版本由 `Directory.Build.props` 统一指定。新包发布后，不需要先在仓库中构建桥接库；版本尚未发布时，需要配置包含该版本的本地包源。`NativeMessageBoxDemo` 引用本地源码：Linux 上运行时会自动构建最新的原生桥接库；Windows 和 macOS 需先构建桥接库，Windows 可运行 `.\scripts\build-native.ps1`。
+
+Linux 自动构建需要 CMake、C++ 编译器、pkg-config 和 WebKitGTK/AppIndicator 开发包。Ubuntu/Debian 可安装：
+
+```bash
+sudo apt install cmake g++ pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev
+```
+
+虚拟机中的 DRI/EGL 警告与原生消息框无关。
 
 然后运行示例：
 
@@ -183,18 +193,36 @@ using var browser = new BrowserView(new BrowserOptions
 dotnet run --project .\samples\OnlineDocs\OnlineDocs.csproj
 dotnet run --project .\samples\Standalone\Standalone.csproj
 dotnet run --project .\samples\TrayDemo\TrayDemo.csproj
-dotnet run --project .\templates\wivaryn\WivarynDemo.csproj
+dotnet run --project .\samples\NativeMessageBoxDemo\NativeMessageBoxDemo.csproj
+dotnet run --project .\templates\wivaryn\WivarynTemplate.csproj
 dotnet run --project .\samples\CustomWindow\CustomWindow.csproj
 ```
 
-Linux/macOS 可运行跨平台的 `OnlineDocs`、`Standalone`、`TrayDemo` 示例和模板项目：
+Linux/macOS 可运行跨平台的 `OnlineDocs`、`Standalone`、`TrayDemo`、`NativeMessageBoxDemo` 示例和模板项目：
 
 ```bash
 dotnet run --project ./samples/OnlineDocs/OnlineDocs.csproj
 dotnet run --project ./samples/Standalone/Standalone.csproj
 dotnet run --project ./samples/TrayDemo/TrayDemo.csproj
-dotnet run --project ./templates/wivaryn/WivarynDemo.csproj
+dotnet run --project ./samples/NativeMessageBoxDemo/NativeMessageBoxDemo.csproj
+dotnet run --project ./templates/wivaryn/WivarynTemplate.csproj
 ```
+
+
+```bash
+case "$(uname -m)" in
+  arm64) rid=osx-arm64 ;;
+  x86_64) rid=osx-x64 ;;
+  *) echo "Unsupported architecture" >&2; exit 1 ;;
+esac
+cmake -S native -B "artifacts/build/$rid" -DCMAKE_BUILD_TYPE=Release \
+  "-DWB_OUTPUT_DIR=$PWD/artifacts/native/$rid"
+cmake --build "artifacts/build/$rid" --config Release
+  -o ./output/NativeMessageBoxDemo/macos
+open ./output/NativeMessageBoxDemo/macos/NativeMessageBoxDemo.app
+```
+
+发布分发前仍需根据需要进行签名和公证。
 
 Windows 目标机必须有 Microsoft Edge WebView2 Runtime；若未安装，请从[微软 WebView2 下载页](https://developer.microsoft.com/microsoft-edge/webview2/)下载并安装。Windows、macOS 和 Linux 均已经过运行验证。GitHub Actions 会构建 Windows x64、macOS x64/arm64 和 Linux x64/arm64 原生桥接库，并检查 NuGet 包中的平台资产；其中 macOS 使用 macOS 15 构建，Linux 使用 Ubuntu 24.04 构建。这些构建环境并非兼容系统版本的完整列表，分发前仍应在目标系统上验证。
 
