@@ -4,7 +4,7 @@
   "identity": "Wivaryn.Console",
   "name": "Wivaryn application",
   "shortName": "wivaryn",
-  "sourceName": "WivarynDemo",
+  "sourceName": "WivarynTemplate",
   "classifications": [ "Desktop", "Web" ],
   "tags": { "language": "C#", "type": "project" },
   "symbols": {
@@ -33,6 +33,14 @@
       },
       "manualInstructions": [
         { "text": "Run 'dotnet tool install Wivaryn.Cli --local --prerelease' in the generated project directory." }
+      ],
+      "continueOnError": false
+    },
+    {
+      "description": "Wivaryn CLI installed.",
+      "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5C",
+      "manualInstructions": [
+        { "text": "Run 'dotnet wivaryn dev' or 'dotnet wivaryn build' in the project directory." }
       ],
       "continueOnError": false
     }
