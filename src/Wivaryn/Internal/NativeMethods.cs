@@ -107,6 +107,10 @@ internal static unsafe partial class NativeMethods
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int Features();
 
+    [LibraryImport(Library, EntryPoint = "wb_macos_set_dock_icon", StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int SetMacDockIcon(string path);
+
     [LibraryImport(Library, EntryPoint = "wb_app_configure", StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int AppConfigure(nint browser, string origin, string script);
@@ -144,6 +148,10 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(Library, EntryPoint = "wb_handle")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial nint Handle(nint browser);
+
+    [LibraryImport(Library, EntryPoint = "wb_show_owned_message_box", StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int ShowOwnedMessageBox(nint browser, string message, string title, int icon);
 
     [LibraryImport(Library, EntryPoint = "wb_window_set_chrome")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
