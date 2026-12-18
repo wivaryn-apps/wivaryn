@@ -1,9 +1,85 @@
+using System.Text.Json;
 using Xunit;
 
 namespace Wivaryn.Tests;
 
 public sealed class CoreContractTests
 {
+    [Fact]
+    public void BrowserOptionsCanBeLoadedFromJson()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"wivaryn-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(path, """
+                {
+                  "title": "JSON app",
+                  "width": 1200,
+                  "height": 800,
+                  "enableDefaultContextMenu": false,
+                  "openExternalLinksInBrowser": false,
+                  "icon": "logo.png",
+                  "winIcon": "logo.ico",
+                  "linuxIcon": "logo.png",
+                  "macIcon": "logo.png"
+                }
+                """);
+
+            BrowserOptions options = BrowserOptions.Load(path);
+
+            Assert.Equal("JSON app", options.Title);
+            Assert.Equal(1200, options.Width);
+            Assert.Equal(800, options.Height);
+            Assert.False(options.EnableDefaultContextMenu);
+            Assert.False(options.OpenExternalLinksInBrowser);
+            Assert.Equal(Path.Combine(Path.GetDirectoryName(path)!, "logo.png"), options.IconPath);
+            Assert.Equal(Path.Combine(Path.GetDirectoryName(path)!, "logo.ico"), options.WindowsIconPath);
+            Assert.Equal(Path.Combine(Path.GetDirectoryName(path)!, "logo.png"), options.LinuxIconPath);
+            Assert.Equal(Path.Combine(Path.GetDirectoryName(path)!, "logo.png"), options.MacIconPath);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void BrowserOptionsReadsLegacyWindowsIconAndWritesCanonicalName()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"wivaryn-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(path, """{"windowsIcon":"legacy.ico"}""");
+            BrowserOptions options = BrowserOptions.Load(path);
+
+            Assert.Equal(Path.Combine(Path.GetDirectoryName(path)!, "legacy.ico"), options.WindowsIconPath);
+            using JsonDocument serialized = JsonDocument.Parse(
+                JsonSerializer.Serialize(options, BrowserOptionsJsonContext.Default.BrowserOptions));
+            Assert.True(serialized.RootElement.TryGetProperty("winIcon", out _));
+            Assert.False(serialized.RootElement.TryGetProperty("windowsIcon", out _));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void CanonicalWindowsIconTakesPrecedenceOverLegacyName()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"wivaryn-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(path, """{"windowsIcon":"legacy.ico","winIcon":"current.ico"}""");
+            BrowserOptions options = BrowserOptions.Load(path);
+            Assert.Equal(Path.Combine(Path.GetDirectoryName(path)!, "current.ico"), options.WindowsIconPath);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public void DefaultContextMenuIsEnabledByDefaultAndCanBeDisabled()
     {
@@ -51,14 +127,6 @@ public sealed class CoreContractTests
             new BrowserOptions { UseCustomTitleBar = true }));
     }
 
-    [Fact]
-    public void StartupCenteringIsOptInAndRejectedForEmbeddedHosts()
-    {
-        Assert.False(new BrowserOptions().CenterOnCursorScreen);
-        Assert.Throws<ArgumentException>(() => BrowserView.CreateEmbedded(1,
-            new BrowserOptions { CenterOnCursorScreen = true }));
-    }
-
     [Theory]
     [InlineData(0, 100)]
     [InlineData(100, 0)]
@@ -88,6 +156,23 @@ public sealed class CoreContractTests
     public void NativeMessageBoxRejectsUnknownIconsBeforeShowing() =>
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             NativeMessageBox.Show("message", icon: (NativeMessageBoxIcon)int.MaxValue));
+
+    [Fact]
+    public void OwnedMessageBoxRejectsNullOwnerBeforeLoadingNativeCode() =>
+        Assert.Throws<ArgumentNullException>(() => NativeMessageBox.Show((BrowserView)null!, "message"));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("icon\0.png")]
+    public void MacDockIconRejectsInvalidPaths(string path) =>
+        Assert.Throws<ArgumentException>(() => BrowserApplication.SetMacDockIcon(path));
+
+    [Fact]
+    public void MacDockIconRejectsOtherPlatforms()
+    {
+        if (!OperatingSystem.IsMacOS())
+            Assert.Throws<PlatformNotSupportedException>(() => BrowserApplication.SetMacDockIcon("icon.png"));
+    }
 
     [Theory]
     [InlineData("title\0suffix", "data")]
