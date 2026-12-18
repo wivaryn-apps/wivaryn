@@ -25,14 +25,7 @@ public static class NativeMessageBox
         string title = "Wivaryn",
         NativeMessageBoxIcon icon = NativeMessageBoxIcon.Information)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(message);
-        ArgumentException.ThrowIfNullOrWhiteSpace(title);
-        if (message.Contains('\0'))
-            throw new ArgumentException("Message cannot contain embedded null characters.", nameof(message));
-        if (title.Contains('\0'))
-            throw new ArgumentException("Title cannot contain embedded null characters.", nameof(title));
-        if (!Enum.IsDefined(icon))
-            throw new ArgumentOutOfRangeException(nameof(icon));
+        Validate(message, title, icon);
 
         if (OperatingSystem.IsWindows())
         {
@@ -75,6 +68,30 @@ public static class NativeMessageBox
         }
 
         throw new PlatformNotSupportedException("Native message boxes are supported on Windows, macOS and Linux.");
+    }
+
+    /// <summary>Displays a modal message owned by a standalone browser window on its creating UI thread.</summary>
+    public static void Show(
+        BrowserView owner,
+        string message,
+        string title = "Wivaryn",
+        NativeMessageBoxIcon icon = NativeMessageBoxIcon.Information)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        Validate(message, title, icon);
+        owner.ShowMessageBox(message, title, icon);
+    }
+
+    private static void Validate(string message, string title, NativeMessageBoxIcon icon)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(message);
+        ArgumentException.ThrowIfNullOrWhiteSpace(title);
+        if (message.Contains('\0'))
+            throw new ArgumentException("Message cannot contain embedded null characters.", nameof(message));
+        if (title.Contains('\0'))
+            throw new ArgumentException("Title cannot contain embedded null characters.", nameof(title));
+        if (!Enum.IsDefined(icon))
+            throw new ArgumentOutOfRangeException(nameof(icon));
     }
 
     internal static void ShowStartupFailure(string error)
