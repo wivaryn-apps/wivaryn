@@ -14,10 +14,13 @@ public sealed class CoreContractTests
             File.WriteAllText(path, """
                 {
                   "title": "JSON app",
+                  "identifier": "com.example.jsonapp",
+                  "browserCacheName": "browser-cache",
                   "width": 1200,
                   "height": 800,
                   "enableDefaultContextMenu": false,
                   "openExternalLinksInBrowser": false,
+                  "userDataDirectory": "./browser-data",
                   "icon": "logo.png",
                   "winIcon": "logo.ico",
                   "linuxIcon": "logo.png",
@@ -28,10 +31,13 @@ public sealed class CoreContractTests
             BrowserOptions options = BrowserOptions.Load(path);
 
             Assert.Equal("JSON app", options.Title);
+            Assert.Equal("com.example.jsonapp", options.ApplicationIdentifier);
+            Assert.Equal("browser-cache", options.BrowserCacheName);
             Assert.Equal(1200, options.Width);
             Assert.Equal(800, options.Height);
             Assert.False(options.EnableDefaultContextMenu);
             Assert.False(options.OpenExternalLinksInBrowser);
+            Assert.Equal(Path.Combine(Path.GetDirectoryName(path)!, "browser-data"), options.UserDataDirectory);
             Assert.Equal(Path.Combine(Path.GetDirectoryName(path)!, "logo.png"), options.IconPath);
             Assert.Equal(Path.Combine(Path.GetDirectoryName(path)!, "logo.ico"), options.WindowsIconPath);
             Assert.Equal(Path.Combine(Path.GetDirectoryName(path)!, "logo.png"), options.LinuxIconPath);
@@ -86,6 +92,62 @@ public sealed class CoreContractTests
         Assert.True(new BrowserOptions().EnableDefaultContextMenu);
         Assert.False(new BrowserOptions { EnableDefaultContextMenu = false }.EnableDefaultContextMenu);
     }
+
+    [Fact]
+    public void DefaultApplicationDataDirectoryUsesThePlatformLocalDataRootAndIdentifier()
+    {
+        const string identifier = "com.example.browser";
+        string homeDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string xdgDataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME") ?? string.Empty;
+        string expectedRoot = OperatingSystem.IsWindows()
+            ? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+            : OperatingSystem.IsMacOS()
+                ? Path.Combine(homeDirectory, "Library", "Application Support")
+                : Path.IsPathRooted(xdgDataHome)
+                    ? xdgDataHome
+                    : Path.Combine(homeDirectory, ".local", "share");
+
+        var options = new BrowserOptions { ApplicationIdentifier = identifier };
+
+        Assert.Equal(Path.Combine(expectedRoot, identifier), options.UserDataDirectory);
+    }
+
+    [Fact]
+    public void BrowserCacheNameIsAppendedToTheTauriStyleApplicationDataDirectory()
+    {
+        const string identifier = "com.example.browser";
+        var defaults = new BrowserOptions { ApplicationIdentifier = identifier };
+        var named = new BrowserOptions
+        {
+            ApplicationIdentifier = identifier,
+            BrowserCacheName = "webview-cache"
+        };
+
+        Assert.Equal(Path.Combine(defaults.UserDataDirectory, "webview-cache"), named.UserDataDirectory);
+    }
+
+    [Fact]
+    public void DefaultApplicationIdentifierIsDerivedFromAssemblyName()
+    {
+        Assert.Equal("com.wivaryn.my-app", BrowserOptions.GetDefaultApplicationIdentifier("My App"));
+    }
+
+    [Theory]
+    [InlineData("my-app")]
+    [InlineData("com..example")]
+    [InlineData("com.example/other")]
+    public void ApplicationIdentifierMustBeAReverseDnsPathComponent(string identifier) =>
+        Assert.Throws<ArgumentException>(() =>
+            new BrowserOptions { ApplicationIdentifier = identifier }.Validate());
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("..")]
+    [InlineData("browser/cache")]
+    [InlineData("browser\\cache")]
+    public void BrowserCacheNameMustBeASingleSafeDirectoryName(string name) =>
+        Assert.Throws<ArgumentException>(() =>
+            new BrowserOptions { BrowserCacheName = name }.Validate());
 
     [Fact]
     public void BuildDeveloperToolsSwitchEnablesToolsAcrossBrowserOptions()
