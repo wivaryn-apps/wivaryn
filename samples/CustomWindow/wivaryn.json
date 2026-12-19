@@ -1,7 +1,7 @@
 {
   "title": "Wivaryn Studio",
   "identifier": "com.wivaryn.customwindow",
-  "browserCacheName": "webview",
+  "browserCacheName": "browser-data",
   "width": 1200,
   "height": 780,
   "useCustomTitleBar": true,
