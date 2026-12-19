@@ -105,6 +105,36 @@ Wivaryn 使用系统 WebView，将 HTML、CSS 和 JavaScript 带入原生桌面�
 
     模板应用在 Linux 桌面中的运行画面。
 
+- **开发者工具 · Linux**
+
+    ![Linux 上的 WebKit 开发者工具](images/linux-devtools.png)
+
+    Linux 上的 WebKit 开发者工具。
+
+- **开发者工具 · macOS**
+
+    ![macOS 上的 WebKit 开发者工具](images/MacOS-devtools.png)
+
+    macOS 上的 WebKit 开发者工具。
+
+- **原生消息框 · Ubuntu**
+
+    ![Ubuntu 上的原生消息框](images/ubuntu-MessageBox.png)
+
+    NativeMessageBoxDemo 的原生消息框。
+
+- **托盘图标 · Ubuntu**
+
+    ![Ubuntu 上的托盘菜单](images/ubuntu-TrayIcon.png)
+
+    Ubuntu 上的系统托盘菜单。
+
+- **原生消息框与托盘图标 · macOS**
+
+    ![macOS 上的原生消息框和托盘图标](images/MacOS-TrayIcon.png)
+
+    NativeMessageBoxDemo 在 macOS 上的消息框和菜单栏托盘图标。
+
 - **OnlineDocs · Windows**
 
     ![OnlineDocs 示例在窗口中显示在线文档](images/OnlineWebpage.png)
