@@ -185,7 +185,7 @@ using var browser = new BrowserView(new BrowserOptions
 
 ![CustomWindow 示例截图](https://raw.githubusercontent.com/wivaryn-apps/wivaryn/main/docs/images/CustomWindow.png)
 
-除 `NativeMessageBoxDemo` 外，示例项目通过 NuGet 包 `Wivaryn` 引用库及原生桥接资产，仓库内的版本由 `Directory.Build.props` 统一指定。新包发布后，不需要先在仓库中构建桥接库；版本尚未发布时，需要配置包含该版本的本地包源。`NativeMessageBoxDemo` 引用本地源码：Linux 上运行时会自动构建最新的原生桥接库；Windows 和 macOS 需先构建桥接库，Windows 可运行 `.\scripts\build-native.ps1`。
+所有示例和模板都从各自的 `wivaryn.json` 加载浏览器配置。`OnlineDocs`、`Standalone`、`TrayDemo` 和 `CustomWindow` 使用本地 Wivaryn 项目编译当前托管 API，并通过 NuGet 包取得原生桥接资产；包版本由 `Directory.Build.props` 统一指定。`NativeMessageBoxDemo` 也引用本地源码：Linux 上运行时会自动构建最新的原生桥接库；Windows 和 macOS 需先构建桥接库，Windows 可运行 `.\scripts\build-native.ps1`。
 
 Linux 自动构建需要 CMake、C++ 编译器、pkg-config 和 WebKitGTK/AppIndicator 开发包。Ubuntu/Debian 可安装：
 
