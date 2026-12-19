@@ -21,6 +21,8 @@ using var browser = new BrowserView(new BrowserOptions
 ```json
 {
   "title": "我的应用",
+  "identifier": "com.example.myapp",
+  "browserCacheName": "webview-cache",
   "width": 1200,
   "height": 800,
   "enableDefaultContextMenu": false,
@@ -43,6 +45,8 @@ using var browser = new BrowserView(options);
 | JSON 属性 | C# 属性 | 默认值 | 含义 |
 |---|---|---|---|
 | `title` | `Title` | `"Wivaryn"` | 原生窗口标题，也会作为窗口标题栏和任务栏显示的名称。 |
+| `browserCacheName` | `BrowserCacheName` | 不设置 | Windows/Linux 数据目录下可选的末级目录名，例如 `webview-cache`；限制为单个安全目录名。macOS 的 WKWebView 数据目录由系统管理，不使用此项。 |
+| `userDataDirectory` | `UserDataDirectory` | 按平台和 `identifier` 自动生成 | Windows 和 Linux 的 WebView 用户数据目录；可配置绝对路径或相对于 `wivaryn.json` 的路径。macOS 的 WKWebView 管理自己的持久化目录，不支持通过此属性指定物理路径。 |
 | `width` | `Width` | `1024` | 窗口创建时的初始宽度，单位由平台窗口系统解释，必须为正数。 |
 | `height` | `Height` | `768` | 窗口创建时的初始高度，单位由平台窗口系统解释，必须为正数。 |
 | `enableDefaultContextMenu` | `EnableDefaultContextMenu` | `true` | 是否启用 WebView 平台默认右键菜单，例如复制、粘贴和页面检查相关能力。 |
@@ -52,6 +56,17 @@ using var browser = new BrowserView(options);
 | `linuxIcon` | `LinuxIconPath` | 不设置 | Linux 独立窗口图标，覆盖 `icon`；支持 GdkPixbuf 可加载的图片格式。 |
 
 未在 JSON 中出现的属性会使用与 `BrowserOptions` 相同的默认值。配置加载后仍会执行类型、非空和尺寸校验；尺寸为零或负数、标题为空等无效值会阻止窗口创建。
+
+默认 WebView 数据目录按平台和应用标识分别存储：Windows 为 `%LOCALAPPDATA%\<identifier>`，macOS 的应用数据目录为 `~/Library/Application Support/<identifier>`，Linux 为 `$XDG_DATA_HOME/<identifier>`（未设置时为 `~/.local/share/<identifier>`）。Windows 和 Linux 的 WebView 会在该目录保存网站数据及缓存；设置 `browserCacheName` 后会在其下再追加一个目录名。macOS 的 WKWebView 持久化数据由系统管理，不使用 `browserCacheName`。显式配置 `userDataDirectory` 会覆盖自动生成的目录（包括 `browserCacheName`），只适用于 Windows 和 Linux。切换 `identifier` 会创建新的数据目录，不会自动搬迁旧目录中的登录状态或缓存；旧版 `WPFDevelopers.WebBrowser/WebView2` 目录也不会自动迁移，如需继续使用可显式设置 `userDataDirectory`。
+
+Windows 和 Linux 可在 `wivaryn.json` 中显式指定绝对路径或相对于该配置文件的路径：
+
+```json
+{
+  "identifier": "com.example.myapp",
+  "userDataDirectory": "./browser-data"
+}
+```
 
 `Width` 和 `Height` 默认为 `1024` 和 `768`，必须为正数。它们是**创建时的初始尺寸**，不是运行时尺寸绑定；当前公开 API 没有设置任意窗口宽高的方法。用户仍可使用窗口边框调整大小，支持窗口管理的 Windows 独立窗口也可以通过下面的 API 最大化、还原或发起原生调整大小操作。
 
