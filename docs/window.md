@@ -22,7 +22,7 @@ using var browser = new BrowserView(new BrowserOptions
 {
   "title": "我的应用",
   "identifier": "com.example.myapp",
-  "browserCacheName": "webview-cache",
+  "browserCacheName": "browser-data",
   "width": 1200,
   "height": 800,
   "enableDefaultContextMenu": false,
@@ -45,7 +45,7 @@ using var browser = new BrowserView(options);
 | JSON 属性 | C# 属性 | 默认值 | 含义 |
 |---|---|---|---|
 | `title` | `Title` | `"Wivaryn"` | 原生窗口标题，也会作为窗口标题栏和任务栏显示的名称。 |
-| `browserCacheName` | `BrowserCacheName` | 不设置 | Windows/Linux 数据目录下可选的末级目录名，例如 `webview-cache`；限制为单个安全目录名。macOS 的 WKWebView 数据目录由系统管理，不使用此项。 |
+| `browserCacheName` | `BrowserCacheName` | 不设置 | Windows/Linux 数据目录下可选的末级目录名，例如 `browser-data`；限制为单个安全目录名。macOS 的 WKWebView 数据目录由系统管理，不使用此项。 |
 | `userDataDirectory` | `UserDataDirectory` | 按平台和 `identifier` 自动生成 | Windows 和 Linux 的 WebView 用户数据目录；可配置绝对路径或相对于 `wivaryn.json` 的路径。macOS 的 WKWebView 管理自己的持久化目录，不支持通过此属性指定物理路径。 |
 | `width` | `Width` | `1024` | 窗口创建时的初始宽度，单位由平台窗口系统解释，必须为正数。 |
 | `height` | `Height` | `768` | 窗口创建时的初始高度，单位由平台窗口系统解释，必须为正数。 |
