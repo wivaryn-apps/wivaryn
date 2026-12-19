@@ -38,7 +38,11 @@ Windows 程序入口需要 `[STAThread]`。`Run()` 在创建 `BrowserView` 的�
 | `EnableDeveloperTools` | `false` | 是否启用 WebView 开发者工具 |
 | `EnableDefaultContextMenu` | `true` | 是否启用默认右键菜单 |
 | `OpenExternalLinksInBrowser` | `true` | 用户点击的 HTTP/HTTPS 链接是否交给系统默认浏览器 |
-| `UserDataDirectory` | 每用户本地目录 | WebView 用户数据目录；Windows WebView2 需要可写 |
+| `ApplicationIdentifier` | `com.wivaryn.<程序集名>` | 稳定的应用标识；默认按入口程序集名称生成，供平台数据目录隔离使用 |
+| `BrowserCacheName` | 不设置 | Windows/Linux 的应用数据目录下可选的浏览器数据文件夹名称 |
+| `UserDataDirectory` | 按平台和应用标识自动生成 | WebView 用户数据目录；Windows 和 Linux 可显式设置，Windows WebView2 需要可写 |
+
+浏览器的 Cookie、网站存储和缓存按应用标识隔离。目录规则以及 JSON 覆盖方式见[窗口配置](window.md#wivarynjson-属性)。macOS WKWebView 的持久化目录由系统管理，应用标识通过 macOS `.app` 的 Bundle Identifier 区分数据；它不支持用 `UserDataDirectory` 指定任意物理路径。
 
 ### 原生消息框
 
