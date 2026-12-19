@@ -60,6 +60,9 @@ public sealed unsafe partial class BrowserView : IDisposable
             throw new ArgumentException("A custom title bar requires a standalone window.", nameof(options));
         if (options.UseCustomTitleBar && !OperatingSystem.IsWindows())
             throw new PlatformNotSupportedException("Custom title bars currently require Windows.");
+        if (OperatingSystem.IsMacOS() && options.HasCustomUserDataDirectory)
+            throw new PlatformNotSupportedException(
+                "WKWebView manages its persistent data directory; use the application identifier to isolate macOS browser data.");
         if (options.LinuxApplicationId is not null && (embedded || !OperatingSystem.IsLinux()))
             throw new PlatformNotSupportedException("A Linux application ID requires a standalone Linux window.");
         if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS() && !OperatingSystem.IsLinux())
@@ -87,20 +90,23 @@ public sealed unsafe partial class BrowserView : IDisposable
             throw new PlatformNotSupportedException("Startup centering requires an updated native bridge. Rebuild the native library.");
         if (options.LinuxApplicationId is not null && (NativeMethods.Features() & 32) == 0)
             throw new PlatformNotSupportedException("Linux desktop integration requires an updated native bridge. Rebuild the native library.");
+        string userDataDirectory = Path.GetFullPath(options.UserDataDirectory);
+        if (!OperatingSystem.IsMacOS())
+            Directory.CreateDirectory(userDataDirectory);
         _context = GCHandle.Alloc(_callbacks);
         try
         {
             _native = options.LinuxApplicationId is not null
                 ? NativeMethods.CreateLinuxDesktop(options.LinuxApplicationId, options.Title, options.Width, options.Height,
                     enableDeveloperTools ? 1 : 0, options.EnableDefaultContextMenu ? 1 : 0,
-                    options.UserDataDirectory, &OnNativeEvent, GCHandle.ToIntPtr(_context))
+                    userDataDirectory, &OnNativeEvent, GCHandle.ToIntPtr(_context))
                 : centerOnCursorScreen
                 ? NativeMethods.CreateCentered(parent, options.Title, options.Width, options.Height,
                     enableDeveloperTools ? 1 : 0, options.EnableDefaultContextMenu ? 1 : 0,
-                    options.UserDataDirectory, &OnNativeEvent, GCHandle.ToIntPtr(_context))
+                    userDataDirectory, &OnNativeEvent, GCHandle.ToIntPtr(_context))
                 : NativeMethods.Create(parent, options.Title, options.Width, options.Height,
                     enableDeveloperTools ? 1 : 0, options.EnableDefaultContextMenu ? 1 : 0,
-                    options.UserDataDirectory, &OnNativeEvent, GCHandle.ToIntPtr(_context));
+                    userDataDirectory, &OnNativeEvent, GCHandle.ToIntPtr(_context));
             if (_native == 0)
                 throw NativeMethods.Error();
             Check(NativeMethods.SetOpenExternalLinks(_native, options.OpenExternalLinksInBrowser ? 1 : 0));
