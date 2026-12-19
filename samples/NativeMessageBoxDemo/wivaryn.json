@@ -1,5 +1,7 @@
 {
   "title": "Wivaryn 原生消息框示例",
+  "identifier": "com.wivaryn.nativemessageboxdemo",
+  "browserCacheName": "webview",
   "width": 640,
   "height": 400,
   "enableDeveloperTools": false,
