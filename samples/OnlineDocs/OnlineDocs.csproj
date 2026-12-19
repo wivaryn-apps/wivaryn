@@ -5,6 +5,8 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Wivaryn" Version="$(WivarynSamplePackageVersion)" />
+    <PackageReference Include="Wivaryn" Version="$(WivarynSamplePackageVersion)" ExcludeAssets="compile" />
+    <ProjectReference Include="..\..\src\Wivaryn\Wivaryn.csproj" />
+    <None Update="wivaryn.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

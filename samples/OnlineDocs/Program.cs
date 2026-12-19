@@ -9,14 +9,8 @@ internal static class Program
     {
         try
         {
-            using var browser = new BrowserView(new BrowserOptions
-            {
-                Title = "Wivaryn 使用文档",
-                Width = 1280,
-                Height = 900,
-                EnableDeveloperTools = true,
-                OpenExternalLinksInBrowser = false
-            });
+            BrowserOptions options = BrowserOptions.Load();
+            using var browser = new BrowserView(options);
             if (browser.SupportsWindowManagement)
                 browser.SetWindowTheme(dark: false, backgroundRgb: 0xF5F7FA);
             bool docsNavigationStarted = false;

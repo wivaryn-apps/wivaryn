@@ -1,0 +1,9 @@
+{
+  "title": "Wivaryn 使用文档",
+  "identifier": "com.wivaryn.onlinedocs",
+  "browserCacheName": "webview",
+  "width": 1280,
+  "height": 900,
+  "enableDeveloperTools": true,
+  "openExternalLinksInBrowser": false
+}
