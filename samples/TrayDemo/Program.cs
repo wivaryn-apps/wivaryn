@@ -8,13 +8,8 @@ internal static class Program
         try
         {
             bool darkTheme = true;
-            using var browser = new BrowserView(new BrowserOptions
-            {
-                Title = "NativeAOT tray demo",
-                MacIconPath = Path.Combine(AppContext.BaseDirectory, "logo.png"),
-                EnableDeveloperTools = true,
-                EnableDefaultContextMenu = true
-            });
+            BrowserOptions options = BrowserOptions.Load();
+            using var browser = new BrowserView(options);
             browser.Error += (_, error) => throw new InvalidOperationException(error);
             if (OperatingSystem.IsWindows())
                 browser.SetWindowTheme(darkTheme, darkTheme ? 0x1E1F1Du : 0xFFFFFFu);

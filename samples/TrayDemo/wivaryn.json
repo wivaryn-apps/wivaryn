@@ -1,0 +1,8 @@
+{
+  "title": "NativeAOT tray demo",
+  "identifier": "com.wivaryn.traydemo",
+  "browserCacheName": "webview",
+  "enableDeveloperTools": true,
+  "enableDefaultContextMenu": true,
+  "macIcon": "logo.png"
+}
