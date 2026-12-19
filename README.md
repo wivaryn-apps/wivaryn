@@ -216,22 +216,6 @@ dotnet run --project ./samples/NativeMessageBoxDemo/NativeMessageBoxDemo.csproj
 dotnet run --project ./templates/wivaryn/WivarynTemplate.csproj
 ```
 
-
-```bash
-case "$(uname -m)" in
-  arm64) rid=osx-arm64 ;;
-  x86_64) rid=osx-x64 ;;
-  *) echo "Unsupported architecture" >&2; exit 1 ;;
-esac
-cmake -S native -B "artifacts/build/$rid" -DCMAKE_BUILD_TYPE=Release \
-  "-DWB_OUTPUT_DIR=$PWD/artifacts/native/$rid"
-cmake --build "artifacts/build/$rid" --config Release
-  -o ./output/NativeMessageBoxDemo/macos
-open ./output/NativeMessageBoxDemo/macos/NativeMessageBoxDemo.app
-```
-
-发布分发前仍需根据需要进行签名和公证。
-
 Windows 目标机必须有 Microsoft Edge WebView2 Runtime；若未安装，请从[微软 WebView2 下载页](https://developer.microsoft.com/microsoft-edge/webview2/)下载并安装。Windows、macOS 和 Linux 均已经过运行验证。GitHub Actions 会构建 Windows x64、macOS x64/arm64 和 Linux x64/arm64 原生桥接库，并检查 NuGet 包中的平台资产；其中 macOS 使用 macOS 15 构建，Linux 使用 Ubuntu 24.04 构建。这些构建环境并非兼容系统版本的完整列表，分发前仍应在目标系统上验证。
 
 ## 基于 Wivaryn 的应用
