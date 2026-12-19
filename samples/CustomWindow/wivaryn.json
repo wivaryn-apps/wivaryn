@@ -1,0 +1,10 @@
+{
+  "title": "Wivaryn Studio",
+  "identifier": "com.wivaryn.customwindow",
+  "browserCacheName": "webview",
+  "width": 1200,
+  "height": 780,
+  "useCustomTitleBar": true,
+  "enableDeveloperTools": true,
+  "enableDefaultContextMenu": false
+}

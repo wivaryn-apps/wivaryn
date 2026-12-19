@@ -5,7 +5,9 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Wivaryn" Version="$(WivarynSamplePackageVersion)" />
+    <PackageReference Include="Wivaryn" Version="$(WivarynSamplePackageVersion)" ExcludeAssets="compile" />
+    <ProjectReference Include="..\..\src\Wivaryn\Wivaryn.csproj" />
     <EmbeddedResource Include="index.html" LogicalName="CustomWindow.index.html" />
+    <None Update="wivaryn.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

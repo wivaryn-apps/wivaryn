@@ -16,15 +16,8 @@ internal static class Program
             bool passed = false;
             using var timeout = new CancellationTokenSource();
             if (smoke) timeout.CancelAfter(TimeSpan.FromSeconds(25));
-            using var view = new BrowserView(new BrowserOptions
-            {
-                Title = "Wivaryn Studio",
-                Width = 1200,
-                Height = 780,
-                UseCustomTitleBar = true,
-                EnableDeveloperTools = true,
-                EnableDefaultContextMenu = false
-            });
+            BrowserOptions options = BrowserOptions.Load();
+            using var view = new BrowserView(options);
             view.SetWindowTheme(false, 0xF7F8FA);
 
             void SendState()
