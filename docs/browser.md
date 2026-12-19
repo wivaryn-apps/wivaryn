@@ -53,11 +53,17 @@ NativeMessageBox.Show(
 
 Wivaryn 在浏览器后端初始化失败时会自动调用该接口；普通导航错误仍通过 `BrowserView.Error` 事件报告。
 
+![Ubuntu 上的原生消息框](images/ubuntu-MessageBox.png)
+
 ### 开发者工具 {#developer-tools}
 
 
 - Windows：在 WebView 中按 `F12` 或 `Ctrl+Shift+I`；启用默认右键菜单时也可选择“检查”。
 - Linux：在 WebView 中按 `Ctrl+Shift+I` 打开检查器。启用默认右键菜单后，也可尝试选择“Inspect Element”（检查元素）；菜单内容取决于 WebKitGTK 和点击的位置。
+
+![Linux 上的 WebKit 开发者工具](images/linux-devtools.png)
+
+![macOS 上的 WebKit 开发者工具](images/MacOS-devtools.png)
 
 
 快捷键由 AppKit 本地按键监听器捕获，仅在启用开发工具且成功加载开发库时注册；只处理当前活动窗口中获得焦点的 Wivaryn WebView，不拦截其他窗口或控件的按键。按住快捷键不会反复切换检查器，WebView 销毁时会移除监听器。
