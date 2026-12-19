@@ -1,0 +1,7 @@
+{
+  "title": "Independent NativeAOT WebView",
+  "identifier": "com.wivaryn.standalone",
+  "browserCacheName": "webview",
+  "enableDeveloperTools": true,
+  "enableDefaultContextMenu": false
+}

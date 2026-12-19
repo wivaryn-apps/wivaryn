@@ -9,12 +9,8 @@ internal static class Program
     {
         try
         {
-            using var browser = new BrowserView(new BrowserOptions
-            {
-                Title = "Independent NativeAOT WebView",
-                EnableDeveloperTools = true,
-                EnableDefaultContextMenu = false
-            });
+            BrowserOptions options = BrowserOptions.Load();
+            using var browser = new BrowserView(options);
             bool smokeTest = args.Contains("--smoke-test");
             using var timeout = new CancellationTokenSource();
             if (smokeTest) timeout.CancelAfter(TimeSpan.FromSeconds(20));
