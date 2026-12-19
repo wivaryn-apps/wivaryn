@@ -14,32 +14,33 @@
 dotnet run
 ```
 
+窗口标题、尺寸和常用选项可直接在项目根目录的 `wivaryn.json` 中修改；应用启动时会加载该文件并转换为 `BrowserOptions`。模板自带单独的品牌图片 `logo.png` 和圆角白底应用图标 `app-icon.png` / `app-icon.ico`：通用 `icon` 用于 Linux 和 macOS，Windows 用 `winIcon` 指定 ICO 窗口图标；需要平台专属图标时可分别配置 `linuxIcon` 或 `macIcon`。
+
+| JSON 属性 | 默认值 | 含义 |
+|---|---|---|
+| `title` | `"Wivaryn"` | 原生窗口标题。 |
+| `width` | `1024` | 窗口创建时的初始宽度，必须为正数。 |
+| `height` | `768` | 窗口创建时的初始高度，必须为正数。 |
+| `enableDeveloperTools` | `false` | 是否启用 WebView 开发者工具；Debug 模板和 `build -devtools` 会额外启用。 |
+| `enableDefaultContextMenu` | `true` | 是否启用平台默认右键菜单。 |
+| `openExternalLinksInBrowser` | `true` | 用户点击 HTTP/HTTPS 链接时是否交给系统默认浏览器打开。 |
+| `useCustomTitleBar` | `false` | 是否在 Windows 独立窗口中启用网页自绘标题栏。 |
+
 
 
 
 
 ## 发布单文件
 
-在对应目标操作系统上执行命令。每条命令都会发布该 RID 的单个可执行文件。
 
 ```powershell
-# Windows x64
-dotnet publish .\WivarynDemo.csproj -c Release -r win-x64 -o .\publish\win-x64
 ```
+
+Linux 和 macOS 上也**无需指定 `-r`**：
 
 ```bash
-# Linux x64
-dotnet publish ./WivarynDemo.csproj -c Release -r linux-x64 -o ./publish/linux-x64
-
-# Linux ARM64
-dotnet publish ./WivarynDemo.csproj -c Release -r linux-arm64 -o ./publish/linux-arm64
-
-# macOS Apple Silicon
-dotnet publish ./WivarynDemo.csproj -c Release -r osx-arm64 -o ./publish/osx-arm64
-
-# macOS Intel
-dotnet publish ./WivarynDemo.csproj -c Release -r osx-x64 -o ./publish/osx-x64
 ```
+
 
 Windows 目标机必须安装 Microsoft Edge WebView2 Runtime；macOS 使用系统自带的 WKWebView，无需额外安装；Linux 运行前需要安装 WebKitGTK 4.1。详情见[部署文档](https://wivaryn-apps.github.io/wivaryn/deployment/)。
 
