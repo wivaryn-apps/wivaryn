@@ -14,7 +14,7 @@
 dotnet run
 ```
 
-窗口标题、尺寸和常用选项可直接在项目根目录的 `wivaryn.json` 中修改；应用启动时会加载该文件并转换为 `BrowserOptions`。模板自带单独的品牌图片 `logo.png` 和圆角白底应用图标 `app-icon.png` / `app-icon.ico`：通用 `icon` 用于 Linux 和 macOS，Windows 用 `winIcon` 指定 ICO 窗口图标；需要平台专属图标时可分别配置 `linuxIcon` 或 `macIcon`。
+窗口标题、尺寸和常用选项可直接在项目根目录的 `wivaryn.json` 中修改；应用启动时会加载该文件并转换为 `BrowserOptions`。浏览器数据默认按项目程序集名隔离，也可在 JSON 中设置稳定的反向域名 `identifier` 和末级目录名 `browserCacheName`；Windows 和 Linux 还可通过 `userDataDirectory` 指定绝对或相对配置文件的完整存储路径。macOS 的 WKWebView 使用系统管理的持久化目录，按 `.app` 的 Bundle Identifier 隔离。模板自带单独的品牌图片 `logo.png` 和圆角白底应用图标 `app-icon.png` / `app-icon.ico`：通用 `icon` 用于 Linux 和 macOS，Windows 用 `winIcon` 指定 ICO 窗口图标；需要平台专属图标时可分别配置 `linuxIcon` 或 `macIcon`。
 
 | JSON 属性 | 默认值 | 含义 |
 |---|---|---|
