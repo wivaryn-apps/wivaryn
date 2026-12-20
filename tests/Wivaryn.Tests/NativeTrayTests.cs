@@ -7,6 +7,81 @@ namespace Wivaryn.Tests;
 public sealed partial class NativeTrayTests
 {
     [NativeFact]
+    public void SingleClickIsQueuedAndRightClickStillOpensMenu() => NativeLifecycleTests.RunSta(() =>
+    {
+        using var tray = new TrayIcon();
+        tray.SetMenu([new TrayMenuItem("Open")]);
+        int clicks = 0;
+        int thread = Environment.CurrentManagedThreadId;
+        EventHandler handler = (sender, _) =>
+        {
+            Assert.Same(tray, sender);
+            Assert.Equal(thread, Environment.CurrentManagedThreadId);
+            clicks++;
+        };
+        tray.Click += handler;
+        var window = FindTrayWindow();
+        SendMessage(window, 0x8000 + 71, 0, 0x0400);
+        Assert.Equal(0, clicks);
+        tray.ProcessEvents();
+        Assert.Equal(1, clicks);
+        DuringOpenMenu(() =>
+        {
+            try { Assert.NotEqual(0, FindThreadWindow("#32768")); }
+            finally { EndMenu(); }
+        });
+        tray.Click -= handler;
+        DuringOpenMenu(() => EndMenu(), notification: 0x0400);
+    });
+
+    [NativeFact]
+    public void SingleAndDoubleClicksAreDistinguished() => NativeLifecycleTests.RunSta(() =>
+    {
+        using var tray = new TrayIcon();
+        int single = 0, twice = 0;
+        tray.Click += (_, _) => single++;
+        tray.DoubleClick += (_, _) => twice++;
+        var window = FindTrayWindow();
+        SendMessage(window, 0x8000 + 71, 0, 0x0201);
+        SendMessage(window, 0x8000 + 71, 0, 0x0400);
+        SendMessage(window, 0x0113, 71, 0);
+        tray.ProcessEvents();
+        Assert.Equal(1, single);
+        SendMessage(window, 0x8000 + 71, 0, 0x0201);
+        SendMessage(window, 0x8000 + 71, 0, 0x0400);
+        SendMessage(window, 0x8000 + 71, 0, 0x0203);
+        SendMessage(window, 0x8000 + 71, 0, 0x0400);
+        SendMessage(window, 0x0113, 71, 0);
+        tray.ProcessEvents();
+        Assert.Equal(1, single);
+        Assert.Equal(1, twice);
+    });
+
+    [NativeFact]
+    public void SingleClickRestoresAWindowHiddenOnClose() => NativeLifecycleTests.RunSta(() =>
+    {
+        using var view = new BrowserView();
+        using var tray = new TrayIcon();
+        view.Closing += (_, e) =>
+        {
+            e.Cancel = true;
+            view.Hide();
+        };
+        tray.Click += (_, _) =>
+        {
+            view.Show();
+        };
+        view.Show();
+        SendMessage(view.NativeHandle, 0x0010, 0, 0);
+        BrowserApplication.ProcessEvents();
+        Assert.True(view.IsOpen);
+        Assert.False(IsWindowVisible(view.NativeHandle));
+        SendMessage(FindTrayWindow(), 0x8000 + 71, 0, 0x0400);
+        BrowserApplication.ProcessEvents();
+        Assert.True(IsWindowVisible(view.NativeHandle));
+    });
+
+    [NativeFact]
     public void DoubleClicksAreQueuedOnceAndSurviveMenuReplacement() => NativeLifecycleTests.RunSta(() =>
     {
         using var tray = new TrayIcon();
@@ -879,6 +954,8 @@ public sealed partial class NativeTrayTests
             EventHandler handler = (_, _) => { };
             Assert.Throws<InvalidOperationException>(() => tray.DoubleClick += handler);
             Assert.Throws<InvalidOperationException>(() => tray.DoubleClick -= handler);
+            Assert.Throws<InvalidOperationException>(() => tray.Click += handler);
+            Assert.Throws<InvalidOperationException>(() => tray.Click -= handler);
         }).GetAwaiter().GetResult();
         string path = Path.GetTempFileName();
         try { Assert.Throws<InvalidOperationException>(() => tray.SetIcon(path)); }
@@ -946,6 +1023,9 @@ public sealed partial class NativeTrayTests
     private static partial nint FindWindowEx(nint parent, nint after, string className, string? title);
     [LibraryImport("user32.dll", EntryPoint = "SendMessageW")]
     private static partial nint SendMessage(nint window, uint message, nuint wparam, nint lparam);
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsWindowVisible(nint window);
     [LibraryImport("user32.dll", EntryPoint = "PostMessageW")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool PostMessage(nint window, uint message, nuint wparam, nint lparam);
