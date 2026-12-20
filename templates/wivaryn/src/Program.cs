@@ -29,6 +29,50 @@ internal static class Program
 #endif
 //+:cnd:noEmit
             using var browser = new BrowserView(options);
+            if (!browser.SupportsWindowVisibility)
+                throw new InvalidOperationException("The native bridge does not support window visibility. Update the Wivaryn package.");
+            TrayIcon? CreateTray()
+            {
+                try
+                {
+                    return new TrayIcon(new TrayOptions
+                    {
+                        ToolTip = "Wivaryn",
+                        IconPath = Path.Combine(AppContext.BaseDirectory,
+                            OperatingSystem.IsWindows() ? "app-icon.ico" : "app-icon.png"),
+                        IsTemplateIcon = false
+                    });
+                }
+                catch (InvalidOperationException exception) when (OperatingSystem.IsLinux())
+                {
+                    Console.Error.WriteLine($"System tray unavailable; closing the window will exit: {exception.Message}");
+                    return null;
+                }
+            }
+            using var tray = CreateTray();
+            if (tray is not null)
+            {
+                void ShowWindow()
+                {
+                    browser.Show();
+                    try { browser.Activate(); }
+                    catch (InvalidOperationException exception)
+                    {
+                        Console.Error.WriteLine($"Could not activate the window: {exception.Message}");
+                    }
+                }
+                var show = new TrayMenuItem("Show window");
+                show.Click += (_, _) => ShowWindow();
+                var quit = new TrayMenuItem("Quit");
+                quit.Click += (_, _) => browser.Close();
+                tray.SetMenu([show, quit]);
+                tray.Click += (_, _) => ShowWindow();
+                browser.Closing += (_, e) =>
+                {
+                    e.Cancel = true;
+                    browser.Hide();
+                };
+            }
             using var timeout = new CancellationTokenSource();
             bool smoke = args.Contains("--smoke-test");
             bool passed = false;
