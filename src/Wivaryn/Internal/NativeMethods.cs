@@ -227,6 +227,10 @@ internal static unsafe partial class NativeMethods
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int TraySetDoubleClick(nint tray, int enabled);
 
+    [LibraryImport(Library, EntryPoint = "wb_tray_set_click")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int TraySetClick(nint tray, int enabled);
+
     [LibraryImport(Library, EntryPoint = "wb_tray_set_tooltip", StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int TraySetToolTip(nint tray, string toolTip);
