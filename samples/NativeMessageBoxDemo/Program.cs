@@ -21,15 +21,26 @@ internal static class Program
             tray.Error += (_, error) => Console.Error.WriteLine(error);
             if (OperatingSystem.IsWindows())
                 tray.SetMenuTheme(dark: false);
-            var show = new TrayMenuItem("显示窗体");
-            show.Click += (_, _) =>
+            void ShowWindow()
             {
                 browser.Show();
-                browser.Activate();
+                try { browser.Activate(); }
+                catch (InvalidOperationException exception)
+                {
+                    Console.Error.WriteLine($"无法激活窗体：{exception.Message}");
+                }
+            }
+            browser.Closing += (_, e) =>
+            {
+                e.Cancel = true;
+                browser.Hide();
             };
+            var show = new TrayMenuItem("显示窗体");
+            show.Click += (_, _) => ShowWindow();
             var quit = new TrayMenuItem("退出");
             quit.Click += (_, _) => browser.Close();
             tray.SetMenu([show, quit]);
+            tray.Click += (_, _) => ShowWindow();
             browser.MessageReceived += (_, message) =>
             {
                 if (message == "show-warning")
@@ -57,7 +68,7 @@ internal static class Program
                 <body>
                   <h1>原生消息框</h1>
                   <p>点击按钮，显示属于主窗口的系统警告框。</p>
-                  <p>可通过系统托盘菜单显示窗体或退出程序；关闭窗口也会退出。</p>
+                  <p>关闭窗口后会隐藏到托盘，左键单击托盘图标可重新显示；通过托盘菜单退出程序。</p>
                   <button type="button" onclick="window.external.sendMessage('show-warning')">显示警告框</button>
                 </body>
                 </html>
