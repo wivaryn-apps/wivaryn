@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/wivaryn-apps/wivaryn/main/Logo.png" alt="Wivaryn logo" width="160">
+  <img src="docs/images/cover.png" alt="Wivaryn 跨平台 Web 桌面应用横幅" width="100%">
   <h1><a href="https://wivaryn-apps.github.io/wivaryn/">Wivaryn</a></h1>
 </div>
 
@@ -175,6 +175,8 @@ using var browser = new BrowserView(new BrowserOptions
 
 **NativeMessageBoxDemo**
 
+关闭窗口后隐藏到托盘，左键单击托盘图标可还原窗口；也可使用托盘菜单显示窗口或退出。
+
 ![Ubuntu 上的原生消息框](https://raw.githubusercontent.com/wivaryn-apps/wivaryn/main/docs/images/ubuntu-MessageBox.png)
 
 ![Ubuntu 上的 NativeMessageBoxDemo 托盘图标](https://raw.githubusercontent.com/wivaryn-apps/wivaryn/main/docs/images/ubuntu-TrayIcon.png)
@@ -190,7 +192,7 @@ using var browser = new BrowserView(new BrowserOptions
 Linux 自动构建需要 CMake、C++ 编译器、pkg-config 和 WebKitGTK/AppIndicator 开发包。Ubuntu/Debian 可安装：
 
 ```bash
-sudo apt install cmake g++ pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev
+sudo apt install cmake g++ pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev libdbusmenu-gtk3-dev
 ```
 
 虚拟机中的 DRI/EGL 警告与原生消息框无关。
