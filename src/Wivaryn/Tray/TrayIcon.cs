@@ -22,10 +22,36 @@ public sealed unsafe class TrayIcon : IDisposable
     private int _nextId;
     private Dictionary<int, TrayMenuItem> _commands = [];
     private EventHandler? _doubleClick;
+    private EventHandler? _click;
 
     public event EventHandler<string>? Error;
 
-    /// <summary>Windows-only double-click event. Subscribing delays the single-click menu by the system double-click interval.</summary>
+    /// <summary>Raised for a primary tray activation on the owning UI thread.</summary>
+    public event EventHandler? Click
+    {
+        add
+        {
+            VerifyAccess();
+            if (value is null) return;
+            if (_click is null)
+            {
+                if ((NativeMethods.Features() & 512) == 0)
+                    throw new PlatformNotSupportedException("Tray click events require an updated native bridge.");
+                Check(NativeMethods.TraySetClick(_native, 1));
+            }
+            _click += value;
+        }
+        remove
+        {
+            VerifyAccess();
+            var remaining = _click - value;
+            if (_click is not null && remaining is null)
+                Check(NativeMethods.TraySetClick(_native, 0));
+            _click = remaining;
+        }
+    }
+
+    /// <summary>Windows-only double-click event. Subscribing delays single-click handling by the system double-click interval.</summary>
     public event EventHandler? DoubleClick
     {
         add
@@ -170,6 +196,8 @@ public sealed unsafe class TrayIcon : IDisposable
                 }
                 else if (notification.Id == -1)
                     _doubleClick?.Invoke(this, EventArgs.Empty);
+                else if (notification.Id == -2)
+                    _click?.Invoke(this, EventArgs.Empty);
                 else if (_commands.TryGetValue(notification.Id, out var item))
                     item.InvokeClick();
             }
@@ -188,6 +216,7 @@ public sealed unsafe class TrayIcon : IDisposable
         _context.Free();
         _commands.Clear();
         _doubleClick = null;
+        _click = null;
     }
 
     private void VerifyAccess()
