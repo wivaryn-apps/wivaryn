@@ -12,6 +12,19 @@ using var browser = new BrowserView(new BrowserOptions
 });
 using var tray = new TrayIcon(new TrayOptions { ToolTip = "My app" });
 
+browser.Closing += (_, e) =>
+{
+    e.Cancel = true;
+    browser.Hide();
+};
+void ShowWindow()
+{
+    browser.Show();
+    browser.Activate();
+}
+tray.Click += (_, _) => ShowWindow();
+var open = new TrayMenuItem("打开");
+open.Click += (_, _) => ShowWindow();
 var quit = new TrayMenuItem("退出");
 quit.Click += (_, _) =>
 {
@@ -20,11 +33,15 @@ quit.Click += (_, _) =>
         browser.Close();
 };
 
-tray.SetMenu([quit]);
+tray.SetMenu([open, quit]);
 BrowserApplication.Run();
 ```
 
-托盘功能支持 Windows、macOS 和 Linux，但 Linux 需要桌面环境提供 AppIndicator 运行时。`TrayIcon` 操作与菜单更新应在创建该对象的 UI 线程进行。托盘双击事件目前仅 Windows 支持。
+`Activate()` 会请求将窗口切到前台，但操作系统可能拒绝抢占焦点；应用可捕获并记录激活失败，同时保留已显示的窗口。
+
+托盘功能支持 Windows、macOS 和 Linux。订阅 `Click` 后，左键单击请求还原窗口，右键打开菜单；未订阅时保留原来的菜单行为。托盘双击事件目前仅 Windows 支持；同时订阅单击和双击时，单击会等待系统双击间隔。`Closing` 中取消关闭并隐藏窗口；`Close()` 和 `Dispose()` 则会真正关闭窗口。`TrayIcon` 操作与菜单更新应在创建该对象的 UI 线程进行。
+
+Linux 的单击事件使用 StatusNotifierItem，桌面托盘宿主需要支持激活事件；部分桌面环境可能仍将左键用于菜单，因此应保留“打开”菜单作为回退。Linux 还需要 AppIndicator 和 D-Bus 菜单运行时。
 
 TrayDemo 在 Windows 默认使用深色窗口和菜单，可从托盘的 Theme 子菜单切换 Light 和 Dark；关闭窗口后仍可切换托盘菜单。窗口主题会影响共用同一 WebView2 用户配置的其他 WebView。Windows 主题菜单在系统绘制后覆盖子菜单箭头，使其颜色与文字一致；系统菜单行为保持不变，但绘制效果可能因 Windows 版本和 DPI 而异。这些主题 API 仅支持 Windows；macOS 和 Linux 使用系统原生窗口和菜单。
 
@@ -73,7 +90,7 @@ macOS 的应用包位于 `./publish/MyWivarynApp.app`，Linux 则可直接运行
 | macOS Apple Silicon / Intel | 系统 WKWebView；发布 RID 分别为 `osx-arm64` / `osx-x64` |
 | Linux x64 / ARM64 | WebKitGTK 4.1；托盘功能还需要 AppIndicator。发行版的软件包名称可能不同 |
 
-在 Ubuntu/Debian 系统上，运行时包通常分别为 `libwebkit2gtk-4.1-0` 和（使用托盘时）`libayatana-appindicator3-1`。开发构建还需要对应的开发包、CMake、C++ 编译器和 pkg-config。其他发行版请按包管理器查找 WebKitGTK 4.1 与 AppIndicator 运行时。
+在 Ubuntu/Debian 系统上，运行时包通常分别为 `libwebkit2gtk-4.1-0` 和（使用托盘时）`libayatana-appindicator3-1`、`libdbusmenu-gtk3-4`。开发构建还需要对应的开发包、CMake、C++ 编译器和 pkg-config。其他发行版请按包管理器查找 WebKitGTK 4.1、AppIndicator 和 D-Bus 菜单运行时。
 
 > Windows、macOS 和 Linux 均已经过运行验证。原生桥接 CI 会构建 Windows x64、Linux x64/arm64 和 macOS x64/arm64 资产；Linux 使用 Ubuntu 24.04 构建，macOS 使用 macOS 15 构建。CI 构建环境并非兼容系统版本的完整列表；跨平台分发前，请在目标系统和桌面环境中自行验证。
 
