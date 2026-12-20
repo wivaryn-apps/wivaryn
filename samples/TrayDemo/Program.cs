@@ -30,15 +30,32 @@ internal static class Program
                   <p>macOS: use the Tray menu at the top left if the menu bar icon is hidden behind the camera notch.
                   After closing this window, select the app in the Dock to access the Tray menu.</p>
                   <p>On Windows, use the tray menu's Theme submenu to switch between Light and Dark.</p>
-                  <p>Use the system tray icon to open the menu and interact with the application.</p>
-                  <p>Closing this window leaves the tray running. Select Quit in the tray menu (or the macOS Tray menu) to exit.</p>
+                  <p>Left-click the tray icon to show the window; right-click for the menu.</p>
+                  <p>Closing this window hides it. Select Quit in the tray menu (or the macOS Tray menu) to exit.</p>
                 </body></html>
                 """);
             using var tray = new TrayIcon(new TrayOptions { ToolTip = "Independent NativeAOT tray" });
+            void ShowWindow()
+            {
+                browser.Show();
+                try { browser.Activate(); }
+                catch (InvalidOperationException exception)
+                {
+                    Console.Error.WriteLine($"Could not activate the window: {exception.Message}");
+                }
+            }
+            if (browser.SupportsWindowVisibility)
+            {
+                browser.Closing += (_, e) =>
+                {
+                    e.Cancel = true;
+                    browser.Hide();
+                };
+                tray.Click += (_, _) => ShowWindow();
+            }
             if (OperatingSystem.IsWindows())
             {
                 tray.SetMenuTheme(darkTheme);
-                tray.DoubleClick += (_, _) => Console.WriteLine("Tray icon double-clicked.");
             }
             bool enabled = true;
             bool smokeTest = args.Contains("--smoke-test");
@@ -56,6 +73,8 @@ internal static class Program
             {
                 var hello = new TrayMenuItem("Say hello");
                 hello.Click += (_, _) => Console.WriteLine("Hello from a native tray menu.");
+                var open = new TrayMenuItem("Show window");
+                open.Click += (_, _) => ShowWindow();
                 var toggle = new TrayMenuItem("Enable notifications")
                 {
                     IsCheckable = true,
@@ -77,7 +96,7 @@ internal static class Program
                         browser.Close();
                 };
                 List<TrayMenuItem> items = [
-                    hello,
+                    open, hello,
                     new TrayMenuItem("Options")
                     {
                         Items = [toggle, new TrayMenuItem("Unavailable") { IsEnabled = false }]
