@@ -60,6 +60,13 @@ int main(int argc, char** argv) {
         assert(wb_tray_set_menu(value, replacement, 1));
         assert(main.numberOfItems == 3);
         assert([tray->application_menu_entry.submenu itemAtIndex:0].tag == 6);
+        assert(wb_tray_set_click(value, 1));
+        assert(tray->status.menu == nil && tray->status.button.target == tray->delegate);
+        selected = 0;
+        [tray->delegate activateStatus:tray->status.button];
+        assert(selected == -2);
+        assert(wb_tray_set_click(value, 0));
+        assert(tray->status.menu == tray->menu);
         assert(wb_tray_set_menu(value, nullptr, 0));
         assert(tray->application_menu_entry.submenu.numberOfItems == 0);
         wb_tray_destroy(value);
