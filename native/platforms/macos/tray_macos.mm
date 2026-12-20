@@ -6,12 +6,15 @@ struct MacTray;
 @interface WBTrayDelegate : NSObject
 @property(nonatomic, assign) MacTray* owner;
 - (void)selectItem:(NSMenuItem*)sender;
+- (void)activateStatus:(id)sender;
 @end
 
 struct MacTray {
     NSStatusItem* status = nil;
     NSMenuItem* application_menu_entry = nil;
     WBTrayDelegate* delegate = nil;
+    NSMenu* menu = nil;
+    bool click = false;
     wb_callback callback;
     void* context;
 };
@@ -20,6 +23,17 @@ struct MacTray {
 - (void)selectItem:(NSMenuItem*)sender {
     if (self.owner && sender.enabled)
         self.owner->callback(self.owner->context, static_cast<int>(sender.tag), "");
+}
+- (void)activateStatus:(id)sender {
+    MacTray* tray = self.owner;
+    if (!tray) return;
+    if (NSApp.currentEvent.type == NSEventTypeRightMouseUp) {
+        tray->status.menu = tray->menu;
+        [tray->status.button performClick:nil];
+        tray->status.menu = nil;
+    } else {
+        tray->callback(tray->context, -2, "");
+    }
 }
 @end
 
@@ -133,12 +147,28 @@ WB_EXPORT int WB_CALL wb_tray_set_menu(void* value, const wb_tray_menu_item* ite
             application_menu.title = @"Tray";
             install_application_menu(tray);
         }
-        [tray.status.menu cancelTracking];
-        tray.status.menu = root;
+        [tray.menu cancelTracking];
+        tray.menu = root;
+        if (!tray.click) tray.status.menu = root;
         if (application_menu) {
             [tray.application_menu_entry.submenu cancelTracking];
             tray.application_menu_entry.submenu = application_menu;
         }
+        return 1;
+    }
+}
+
+WB_EXPORT int WB_CALL wb_tray_set_click(void* value, int enabled) {
+    @autoreleasepool {
+        if (enabled != 0 && enabled != 1) return fail("Invalid tray click flag.");
+        auto& tray = *static_cast<MacTray*>(value);
+        [tray.menu cancelTracking];
+        tray.click = enabled != 0;
+        tray.status.menu = tray.click ? nil : tray.menu;
+        tray.status.button.target = tray.click ? tray.delegate : nil;
+        tray.status.button.action = tray.click ? @selector(activateStatus:) : nullptr;
+        [tray.status.button sendActionOn:tray.click
+            ? NSEventMaskLeftMouseUp | NSEventMaskRightMouseUp : NSEventMaskLeftMouseUp];
         return 1;
     }
 }
@@ -165,7 +195,7 @@ WB_EXPORT void WB_CALL wb_tray_destroy(void* value) {
         tray->delegate.owner = nullptr;
         [tray->application_menu_entry.submenu cancelTracking];
         [tray->application_menu_entry.menu removeItem:tray->application_menu_entry];
-        [tray->status.menu cancelTracking];
+        [tray->menu cancelTracking];
         tray->status.menu = nil;
         [[NSStatusBar systemStatusBar] removeStatusItem:tray->status];
         delete tray;

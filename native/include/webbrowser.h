@@ -37,6 +37,7 @@ WB_EXPORT void WB_CALL wb_destroy(void* browser);
 // Feature bit 64: message boxes owned by a standalone browser window.
 // Feature bit 128: process-wide macOS Dock icon.
 // Feature bit 256: macOS standalone window show/hide/activate and close notifications.
+// Feature bit 512: tray primary activation subscription.
 WB_EXPORT int WB_CALL wb_features();
 // icon: 0 information, 1 warning, 2 error. Blocks until dismissed.
 WB_EXPORT int WB_CALL wb_show_owned_message_box(void* browser, const char* message, const char* title, int icon);
@@ -78,11 +79,12 @@ struct wb_tray_menu_item {
     const char* text;
 };
 
-// Tray callbacks: kind > 0 selected command ID, 0 error text, -1 Windows double click.
+// Tray callbacks: kind > 0 selected command ID, 0 error text, -1 Windows double click, -2 primary activation.
 // Menu arrays are in preorder; native code copies all labels before returning.
 WB_EXPORT void* WB_CALL wb_tray_create(const char* tooltip, const char* icon_path,
     int is_template, wb_callback callback, void* context);
 WB_EXPORT int WB_CALL wb_tray_set_menu(void* tray, const wb_tray_menu_item* items, int count);
+WB_EXPORT int WB_CALL wb_tray_set_click(void* tray, int enabled);
 #if defined(_WIN32)
 // Optional Windows extension: rounded owner-drawn menu, dark=0 (light) or 1 (dark).
 WB_EXPORT int WB_CALL wb_tray_set_menu_theme(void* tray, int dark);

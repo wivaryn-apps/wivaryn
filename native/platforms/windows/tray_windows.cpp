@@ -35,6 +35,7 @@ struct Tray : std::enable_shared_from_this<Tray> {
     bool tracking = false;
     bool themed = false;
     bool dark = false;
+    bool click = false;
     bool double_click = false;
     bool pending_click = false;
     bool suppress_select = false;
@@ -524,7 +525,8 @@ LRESULT CALLBACK tray_proc(HWND window, UINT message, WPARAM wparam, LPARAM lpar
                         shell_error("Schedule tray single click");
                         tray->emit(0, wb_error.c_str());
                     } else tray->pending_click = true;
-                } else popup(*tray);
+                } else if (tray->click) tray->emit(-2);
+                else popup(*tray);
             } else if (notification == WM_CONTEXTMENU || notification == NIN_KEYSELECT) {
                 cancel_click(*tray);
                 tray->suppress_select = false;
@@ -535,7 +537,10 @@ LRESULT CALLBACK tray_proc(HWND window, UINT message, WPARAM wparam, LPARAM lpar
         if (message == WM_TIMER && wparam == click_timer) {
             bool pending = tray->pending_click;
             cancel_click(*tray);
-            if (pending) popup(*tray);
+            if (pending) {
+                if (tray->click) tray->emit(-2);
+                else popup(*tray);
+            }
             return 0;
         }
         if (message == WM_COMMAND) {
@@ -647,6 +652,15 @@ WB_EXPORT int WB_CALL wb_tray_set_double_click(void* value, int enabled) {
     cancel_click(tray);
     tray.suppress_select = false;
     tray.double_click = enabled != 0;
+    return 1;
+}
+
+WB_EXPORT int WB_CALL wb_tray_set_click(void* value, int enabled) {
+    if (enabled != 0 && enabled != 1) return fail("Invalid tray click flag.");
+    auto& tray = tray_state(value);
+    cancel_click(tray);
+    tray.suppress_select = false;
+    tray.click = enabled != 0;
     return 1;
 }
 

@@ -526,7 +526,7 @@ WB_EXPORT int WB_CALL wb_set_open_external_links(void* value, int enabled) {
     return 1;
 }
 
-WB_EXPORT int WB_CALL wb_features() { return 15 | 64; }
+WB_EXPORT int WB_CALL wb_features() { return 15 | 64 | 512; }
 
 WB_EXPORT int WB_CALL wb_show_owned_message_box(void* value, const char* message, const char* title, int icon) {
     auto& state = browser(value);
