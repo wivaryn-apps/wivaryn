@@ -53,11 +53,12 @@ else()
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(WEBKIT REQUIRED IMPORTED_TARGET webkit2gtk-4.1 gtk+-x11-3.0)
     pkg_check_modules(APPINDICATOR REQUIRED IMPORTED_TARGET ayatana-appindicator3-0.1)
+    pkg_check_modules(DBUSMENU REQUIRED IMPORTED_TARGET dbusmenu-gtk3-0.4)
     add_library(wivaryn_native SHARED
         common.cpp
         platforms/linux/linux.cpp
         platforms/linux/tray_linux.cpp)
-    target_link_libraries(wivaryn_native PRIVATE PkgConfig::WEBKIT PkgConfig::APPINDICATOR)
+    target_link_libraries(wivaryn_native PRIVATE PkgConfig::WEBKIT PkgConfig::APPINDICATOR PkgConfig::DBUSMENU)
 endif()
 
 target_include_directories(wivaryn_native PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
