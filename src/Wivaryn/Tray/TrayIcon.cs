@@ -141,7 +141,7 @@ public sealed unsafe class TrayIcon : IDisposable
         Check(NativeMethods.TraySetToolTip(_native, toolTip));
     }
 
-    /// <summary>Uses a rounded, owner-drawn Windows menu matching the supplied application theme.</summary>
+    /// <summary>Sets the Windows tray menu to a light or dark rounded, owner-drawn theme. The default is light.</summary>
     public void SetMenuTheme(bool dark)
     {
         VerifyAccess();
