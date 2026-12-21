@@ -11,6 +11,8 @@ namespace {
 constexpr UINT tray_message = WM_APP + 71;
 constexpr UINT arrow_message = WM_APP + 72;
 constexpr UINT_PTR click_timer = 71;
+int menu_padding;
+int menu_separator;
 
 struct Menu {
     HMENU handle = CreatePopupMenu();
@@ -33,7 +35,7 @@ struct Tray : std::enable_shared_from_this<Tray> {
     std::unordered_set<int> commands;
     bool alive = true;
     bool tracking = false;
-    bool themed = false;
+    bool themed = true;
     bool dark = false;
     bool click = false;
     bool double_click = false;
@@ -53,9 +55,8 @@ int shell_error(const char* operation) {
 
 int scale(HWND window, int value) { return MulDiv(value, GetDpiForWindow(window), 96); }
 
-COLORREF menu_text_color(bool dark, bool selected, bool disabled) {
+COLORREF menu_text_color(bool dark, bool disabled) {
     return disabled ? RGB(146, 144, 138) :
-        !dark && selected ? RGB(255, 255, 255) :
         dark ? RGB(238, 236, 230) : RGB(44, 43, 40);
 }
 
@@ -69,8 +70,8 @@ Gdiplus::Status draw_highlight(HDC dc, const RECT& rect, int diameter, bool dark
         status = graphics.GetLastStatus();
         Gdiplus::GraphicsPath path;
         if (status == Gdiplus::Ok) status = path.GetLastStatus();
-        Gdiplus::SolidBrush brush(dark ? Gdiplus::Color(255, 48, 49, 44) :
-            Gdiplus::Color(255, 110, 110, 110));
+        Gdiplus::SolidBrush brush(dark ? Gdiplus::Color(255, 74, 75, 70) :
+            Gdiplus::Color(255, 225, 225, 225));
         if (status == Gdiplus::Ok) status = brush.GetLastStatus();
         if (status == Gdiplus::Ok) status = graphics.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
         if (status == Gdiplus::Ok) status = graphics.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
@@ -124,15 +125,30 @@ bool theme_menu(HMENU menu, HBRUSH background) {
     if (!SetMenuInfo(menu, &appearance)) return false;
     for (int i = 0; i < GetMenuItemCount(menu); ++i) {
         MENUITEMINFOW item{sizeof(item)};
-        item.fMask = MIIM_FTYPE | MIIM_SUBMENU;
+        item.fMask = MIIM_FTYPE | MIIM_SUBMENU | MIIM_DATA;
         if (!GetMenuItemInfoW(menu, i, TRUE, &item)) return false;
-        item.fMask = MIIM_FTYPE | MIIM_BITMAP;
+        item.fMask = MIIM_FTYPE | MIIM_BITMAP | MIIM_DATA;
         item.hbmpItem = nullptr;
-        if (!(item.fType & MFT_SEPARATOR)) item.fType |= MFT_OWNERDRAW;
+        if ((item.fType & MFT_SEPARATOR) &&
+            item.dwItemData != reinterpret_cast<ULONG_PTR>(&menu_padding))
+            item.dwItemData = reinterpret_cast<ULONG_PTR>(&menu_separator);
+        item.fType |= MFT_OWNERDRAW;
         if (!SetMenuItemInfoW(menu, i, TRUE, &item)) return false;
         if (item.hSubMenu && !theme_menu(item.hSubMenu, background)) return false;
     }
     return true;
+}
+
+bool add_menu_padding(HMENU menu) {
+    int count = GetMenuItemCount(menu);
+    if (count < 0) return false;
+    if (count == 0) return true;
+    MENUITEMINFOW item{sizeof(item)};
+    item.fMask = MIIM_FTYPE | MIIM_DATA;
+    item.fType = MFT_SEPARATOR | MFT_OWNERDRAW;
+    item.dwItemData = reinterpret_cast<ULONG_PTR>(&menu_padding);
+    return InsertMenuItemW(menu, 0, TRUE, &item) &&
+        InsertMenuItemW(menu, count + 1, TRUE, &item);
 }
 
 bool apply_theme(Tray& tray, Menu& menu) {
@@ -145,6 +161,32 @@ bool apply_theme(Tray& tray, Menu& menu) {
 }
 
 void draw_menu_item(Tray& tray, const DRAWITEMSTRUCT& item) {
+    bool padding = item.itemData == reinterpret_cast<ULONG_PTR>(&menu_padding);
+    bool separator = item.itemData == reinterpret_cast<ULONG_PTR>(&menu_separator);
+    if (padding || separator) {
+        HBRUSH background = CreateSolidBrush(tray.dark ? RGB(38, 39, 36) : RGB(255, 255, 255));
+        if (!background) { shell_error("Create tray menu background brush"); tray.emit(0, wb_error.c_str()); return; }
+        bool filled = FillRect(item.hDC, &item.rcItem, background) != 0;
+        DeleteObject(background);
+        if (!filled) {
+            shell_error("Draw tray menu background");
+            tray.emit(0, wb_error.c_str());
+            return;
+        }
+        if (separator) {
+            HBRUSH line = CreateSolidBrush(tray.dark ? RGB(60, 61, 58) : RGB(225, 225, 225));
+            if (!line) { shell_error("Create tray menu separator brush"); tray.emit(0, wb_error.c_str()); return; }
+            int height = scale(tray.window, 1);
+            int top = (item.rcItem.top + item.rcItem.bottom - height) / 2;
+            RECT bounds{item.rcItem.left, top, item.rcItem.right, top + height};
+            if (!FillRect(item.hDC, &bounds, line)) {
+                shell_error("Draw tray menu separator");
+                tray.emit(0, wb_error.c_str());
+            }
+            DeleteObject(line);
+        }
+        return;
+    }
     const auto* label = reinterpret_cast<const Menu::Label*>(item.itemData);
     if (!label) return;
     bool selected = (item.itemState & ODS_SELECTED) != 0;
@@ -175,7 +217,7 @@ void draw_menu_item(Tray& tray, const DRAWITEMSTRUCT& item) {
     int saved = SaveDC(item.hDC);
     SelectObject(item.hDC, font);
     SetBkMode(item.hDC, TRANSPARENT);
-    SetTextColor(item.hDC, menu_text_color(tray.dark, selected, disabled));
+    SetTextColor(item.hDC, menu_text_color(tray.dark, disabled));
     RECT text = item.rcItem;
     text.left += scale(tray.window, 30);
     text.right -= scale(tray.window, 24);
@@ -185,7 +227,7 @@ void draw_menu_item(Tray& tray, const DRAWITEMSTRUCT& item) {
     RestoreDC(item.hDC, saved);
     DeleteObject(font);
     if (item.itemState & ODS_CHECKED) {
-        auto status = draw_menu_glyph(item.hDC, menu_text_color(tray.dark, selected, disabled),
+        auto status = draw_menu_glyph(item.hDC, menu_text_color(tray.dark, disabled),
             static_cast<float>(item.rcItem.left + scale(tray.window, 18)),
             (item.rcItem.top + item.rcItem.bottom) / 2.0f, GetDpiForWindow(tray.window), false);
         if (status != Gdiplus::Ok) {
@@ -304,7 +346,7 @@ void redraw_submenu_arrow(Tray& tray, UINT id) {
             status = draw_highlight(dc, highlight, scale(popup_window, 8), tray.dark);
     }
     if (ok && status == Gdiplus::Ok) {
-        status = draw_menu_glyph(dc, menu_text_color(tray.dark, selected, disabled),
+        status = draw_menu_glyph(dc, menu_text_color(tray.dark, disabled),
             static_cast<float>(row.right - scale(popup_window, 12)),
             static_cast<float>(center_y), GetDpiForWindow(popup_window), true);
     }
@@ -471,6 +513,14 @@ LRESULT CALLBACK tray_proc(HWND window, UINT message, WPARAM wparam, LPARAM lpar
             auto* item = reinterpret_cast<MEASUREITEMSTRUCT*>(lparam);
             if (item->CtlType == ODT_MENU) {
                 item->itemWidth = 0;
+                if (item->itemData == reinterpret_cast<ULONG_PTR>(&menu_padding)) {
+                    item->itemHeight = scale(window, 6);
+                    return TRUE;
+                }
+                if (item->itemData == reinterpret_cast<ULONG_PTR>(&menu_separator)) {
+                    item->itemHeight = scale(window, 8);
+                    return TRUE;
+                }
                 item->itemHeight = scale(window, tray->themed ? 28 : 32);
                 if (tray->themed && item->itemData) {
                     const auto* label = reinterpret_cast<const Menu::Label*>(item->itemData);
@@ -639,6 +689,10 @@ WB_EXPORT int WB_CALL wb_tray_set_menu(void* value, const wb_tray_menu_item* ite
         }
         if (submenu) parents.emplace(item.id, submenu);
         else if (!(item.flags & 1) && (item.flags & 2)) commands.insert(item.id);
+    }
+    if (tray.themed) {
+        for (const auto& parent : parents)
+            if (!add_menu_padding(parent.second)) return shell_error("Add tray menu padding");
     }
     if (tray.themed && !apply_theme(tray, *next)) return shell_error("Apply tray menu theme");
     if (tray.tracking) EndMenu();
