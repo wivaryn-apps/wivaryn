@@ -6,7 +6,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
-     <PackageReference Include="Wivaryn" Version="$(WivarynSamplePackageVersion)" ExcludeAssets="compile" />
+    <PackageReference Include="Wivaryn" Version="$(WivarynSamplePackageVersion)" />
     <None Include="..\..\Logo.png" Link="logo.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="app-icon.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="app-icon.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
