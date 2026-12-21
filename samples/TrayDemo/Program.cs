@@ -75,7 +75,7 @@ internal static class Program
                 hello.Click += (_, _) => Console.WriteLine("Hello from a native tray menu.");
                 var open = new TrayMenuItem("Show window");
                 open.Click += (_, _) => ShowWindow();
-                var toggle = new TrayMenuItem("Enable notifications")
+                var toggle = new TrayMenuItem("Example toggle")
                 {
                     IsCheckable = true,
                     IsChecked = enabled
@@ -83,7 +83,7 @@ internal static class Program
                 toggle.Click += (_, _) =>
                 {
                     enabled = !enabled;
-                    Console.WriteLine($"Notifications enabled: {enabled}");
+                    Console.WriteLine($"Example toggle: {(enabled ? "on" : "off")}");
                     BuildMenu();
                 };
                 var quit = new TrayMenuItem("Quit");
