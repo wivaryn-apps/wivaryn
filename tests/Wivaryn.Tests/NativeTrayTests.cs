@@ -221,7 +221,7 @@ public sealed partial class NativeTrayTests
     private static partial bool AreDpiAwarenessContextsEqual(nint first, nint second);
 
     [NativeFact]
-    public void ThemedMenusHaveRoundedCornersAndFollowLightAndDarkColors() => NativeLifecycleTests.RunSta(() =>
+    public void DefaultAndThemedMenusHaveRoundedCornersAndExpectedColors() => NativeLifecycleTests.RunSta(() =>
     {
         static double Luminance(uint color)
         {
@@ -237,9 +237,11 @@ public sealed partial class NativeTrayTests
         using var tray = new TrayIcon();
         tray.SetMenu([new TrayMenuItem("Open"), new TrayMenuItem("Quit")]);
         var owner = FindTrayWindow();
-        foreach (bool dark in new[] { false, true })
+        foreach (bool? theme in new bool?[] { null, false, true })
         {
-            tray.SetMenuTheme(dark);
+            bool dark = theme == true;
+            if (theme.HasValue)
+                tray.SetMenuTheme(theme.Value);
             DuringOpenMenu(() =>
             {
                 try
@@ -247,10 +249,17 @@ public sealed partial class NativeTrayTests
                     var popup = FindThreadWindow("#32768");
                     Assert.NotEqual((nint)0, popup);
                     var menu = SendMessage(popup, 0x01E1, 0, 0);
-                    Assert.True(GetMenuItemRect(owner, menu, 0, out var item));
+                    Assert.True(GetMenuItemRect(owner, menu, 0, out var topPadding));
+                    Assert.True(GetMenuItemRect(owner, menu, 1, out var item));
                     int rowHeight = (int)(28 * GetDpiForWindow(owner) / 96);
                     Assert.Equal(rowHeight, item.Bottom - item.Top);
-                    Assert.True(GetMenuItemRect(owner, menu, 1, out var next));
+                    Assert.True(GetMenuItemRect(owner, menu, 2, out var next));
+                    Assert.True(GetMenuItemRect(owner, menu, 3, out var bottomPadding));
+                    int paddingHeight = (int)((6 * GetDpiForWindow(owner) + 48) / 96);
+                    Assert.Equal(paddingHeight, topPadding.Bottom - topPadding.Top);
+                    Assert.Equal(paddingHeight, bottomPadding.Bottom - bottomPadding.Top);
+                    Assert.Equal(topPadding.Bottom, item.Top);
+                    Assert.Equal(next.Bottom, bottomPadding.Top);
                     Assert.Equal(item.Bottom, next.Top);
                     Assert.Equal(item.Left, next.Left);
                     Assert.Equal(item.Right, next.Right);
@@ -268,12 +277,22 @@ public sealed partial class NativeTrayTests
                     nint dc = GetDC(popup);
                     try
                     {
-                        uint pixel = GetPixel(dc, point.X, point.Y);
-                        Assert.Equal(dark ? 0x00242726u : 0x00FFFFFFu, pixel);
+                        uint background = dark ? 0x00242726u : 0x00FFFFFFu;
+                        Assert.Equal(background, GetPixel(dc, point.X, point.Y));
+                        foreach (var padding in new[] { topPadding, bottomPadding })
+                        {
+                            var paddingPoint = new MenuPoint
+                            {
+                                X = (padding.Left + padding.Right) / 2,
+                                Y = (padding.Top + padding.Bottom) / 2
+                            };
+                            Assert.True(ScreenToClient(popup, ref paddingPoint));
+                            Assert.Equal(background, GetPixel(dc, paddingPoint.X, paddingPoint.Y));
+                        }
                     }
                     finally { ReleaseDC(popup, dc); }
                     var info = new MenuItemInfo { Size = (uint)Marshal.SizeOf<MenuItemInfo>(), Mask = 0x20 };
-                    Assert.True(GetMenuItemInfo(menu, 0, true, ref info));
+                    Assert.True(GetMenuItemInfo(menu, 1, true, ref info));
                     var topLeft = new MenuPoint { X = item.Left, Y = item.Top };
                     var bottomRight = new MenuPoint { X = item.Right, Y = item.Bottom };
                     Assert.True(ScreenToClient(popup, ref topLeft));
@@ -295,7 +314,7 @@ public sealed partial class NativeTrayTests
                         int dpi = (int)GetDpiForWindow(owner);
                         int Scale(int value) => (value * dpi + 48) / 96;
                         uint menuBackground = dark ? 0x00242726u : 0x00FFFFFFu;
-                        uint selectedBackground = dark ? 0x002C3130u : 0x006E6E6Eu;
+                        uint selectedBackground = dark ? 0x00464B4Au : 0x00E1E1E1u;
                         int middleY = (topLeft.Y + bottomRight.Y) / 2;
                         foreach (var pointOutside in new[]
                         {
@@ -337,11 +356,15 @@ public sealed partial class NativeTrayTests
                             }
                             Assert.True(antialiased, "The rounded highlight corner should be antialiased.");
                         }
+                        double background = Luminance(GetPixel(dc, topLeft.X + Scale(10), middleY));
+                        double normalBackground = Luminance(menuBackground);
+                        double highlightContrast = (Math.Max(background, normalBackground) + 0.05) /
+                            (Math.Min(background, normalBackground) + 0.05);
+                        Assert.True(highlightContrast >= (dark ? 1.5 : 1.25),
+                            $"Highlight contrast: {highlightContrast:F2}");
                         if (!dark)
                         {
-                            double background = Luminance(GetPixel(dc, topLeft.X + Scale(10), middleY));
-                            Assert.True((background + 0.05) / 0.05 >= 3);
-                            Assert.True(1.05 / (background + 0.05) >= 3);
+                            Assert.True(background < Luminance(menuBackground));
                             double bestTextContrast = 1;
                             int textStart = topLeft.X + (int)(30 * GetDpiForWindow(owner) / 96);
                             int textEnd = bottomRight.X - (int)(24 * GetDpiForWindow(owner) / 96);
@@ -370,6 +393,90 @@ public sealed partial class NativeTrayTests
     });
 
     [NativeFact]
+    public void ThemedSeparatorsAreSubtleAndSpanTheMenu() => NativeLifecycleTests.RunSta(() =>
+    {
+        using var tray = new TrayIcon();
+        tray.SetMenu([
+            new TrayMenuItem("Options")
+            {
+                Items = [new TrayMenuItem("First"), TrayMenuItem.Separator(), new TrayMenuItem("Last")]
+            },
+            TrayMenuItem.Separator(),
+            new TrayMenuItem("Quit")
+        ]);
+        nint owner = FindTrayWindow();
+        foreach (bool dark in new[] { false, true })
+        {
+            tray.SetMenuTheme(dark);
+            DuringOpenMenu(() =>
+            {
+                try
+                {
+                    nint popup = FindThreadWindow("#32768");
+                    Assert.NotEqual(0, popup);
+                    nint menu = SendMessage(popup, 0x01E1, 0, 0);
+                    var parent = new MenuItemInfo { Size = (uint)Marshal.SizeOf<MenuItemInfo>(), Mask = 0x04 };
+                    Assert.True(GetMenuItemInfo(menu, 1, true, ref parent));
+                    var root = new MenuItemInfo { Size = (uint)Marshal.SizeOf<MenuItemInfo>(), Mask = 0x120 };
+                    var nested = new MenuItemInfo { Size = (uint)Marshal.SizeOf<MenuItemInfo>(), Mask = 0x120 };
+                    Assert.True(GetMenuItemInfo(menu, 2, true, ref root));
+                    Assert.True(GetMenuItemInfo(parent.Submenu, 2, true, ref nested));
+                    Assert.Equal(0x900u, root.Type & 0x900u);
+                    Assert.Equal(0x900u, nested.Type & 0x900u);
+                    Assert.NotEqual((nuint)0, root.Data);
+                    Assert.Equal(root.Data, nested.Data);
+                    Assert.True(GetMenuItemRect(owner, menu, 2, out var item));
+                    var topLeft = new MenuPoint { X = item.Left, Y = item.Top };
+                    var bottomRight = new MenuPoint { X = item.Right, Y = item.Bottom };
+                    Assert.True(ScreenToClient(popup, ref topLeft));
+                    Assert.True(ScreenToClient(popup, ref bottomRight));
+                    int dpi = (int)GetDpiForWindow(owner);
+                    int Scale(int value) => (value * dpi + 48) / 96;
+                    Assert.Equal(Scale(8), bottomRight.Y - topLeft.Y);
+                    int lineHeight = Scale(1);
+                    int lineY = (topLeft.Y + bottomRight.Y - lineHeight) / 2;
+                    uint background = dark ? 0x00242726u : 0x00FFFFFFu;
+                    uint line = dark ? 0x003A3D3Cu : 0x00E1E1E1u;
+                    nint dc = GetDC(popup);
+                    nint drawData = Marshal.AllocHGlobal(Marshal.SizeOf<DrawItem>());
+                    try
+                    {
+                        void AssertLine()
+                        {
+                            foreach (int x in new[] { topLeft.X + 1, (topLeft.X + bottomRight.X) / 2, bottomRight.X - 2 })
+                            {
+                                Assert.Equal(background, GetPixel(dc, x, lineY - 1));
+                                for (int y = lineY; y < lineY + lineHeight; y++)
+                                    Assert.Equal(line, GetPixel(dc, x, y));
+                                Assert.Equal(background, GetPixel(dc, x, lineY + lineHeight));
+                            }
+                        }
+                        AssertLine();
+                        Marshal.StructureToPtr(new DrawItem
+                        {
+                            Type = 1, Action = 1, Window = parent.Submenu, DC = dc,
+                            Bounds = new MenuRect
+                            {
+                                Left = topLeft.X, Top = topLeft.Y, Right = bottomRight.X, Bottom = bottomRight.Y
+                            },
+                            Data = nested.Data
+                        }, drawData, false);
+                        SendMessage(owner, 0x002B, 0, drawData);
+                        AssertLine();
+                    }
+                    finally
+                    {
+                        Marshal.FreeHGlobal(drawData);
+                        ReleaseDC(popup, dc);
+                    }
+                }
+                finally { EndMenu(); }
+            });
+            tray.ProcessEvents();
+        }
+    });
+
+    [NativeFact]
     public void ThemedSubmenuDoesNotDrawAnExtraArrow() => NativeLifecycleTests.RunSta(() =>
     {
         using var tray = new TrayIcon();
@@ -385,9 +492,9 @@ public sealed partial class NativeTrayTests
                     nint popup = FindThreadWindow("#32768");
                     Assert.NotEqual(0, popup);
                     nint menu = SendMessage(popup, 0x01E1, 0, 0);
-                    Assert.True(GetMenuItemRect(owner, menu, 0, out var item));
+                    Assert.True(GetMenuItemRect(owner, menu, 1, out var item));
                     var info = new MenuItemInfo { Size = (uint)Marshal.SizeOf<MenuItemInfo>(), Mask = 0x20 };
-                    Assert.True(GetMenuItemInfo(menu, 0, true, ref info));
+                    Assert.True(GetMenuItemInfo(menu, 1, true, ref info));
                     var topLeft = new MenuPoint { X = item.Left, Y = item.Top };
                     var bottomRight = new MenuPoint { X = item.Right, Y = item.Bottom };
                     Assert.True(ScreenToClient(popup, ref topLeft));
@@ -450,7 +557,7 @@ public sealed partial class NativeTrayTests
                     nint popup = FindThreadWindow("#32768");
                     Assert.NotEqual(0, popup);
                     nint menu = SendMessage(popup, 0x01E1, 0, 0);
-                    Assert.True(GetMenuItemRect(owner, menu, 0, out var item));
+                    Assert.True(GetMenuItemRect(owner, menu, 1, out var item));
                     var topLeft = new MenuPoint { X = item.Left, Y = item.Top };
                     var bottomRight = new MenuPoint { X = item.Right, Y = item.Bottom };
                     Assert.True(ScreenToClient(popup, ref topLeft));
@@ -513,11 +620,19 @@ public sealed partial class NativeTrayTests
                     else if (step == 2)
                     {
                         var parent = new MenuItemInfo { Size = (uint)Marshal.SizeOf<MenuItemInfo>(), Mask = 0x04 };
-                        Assert.True(GetMenuItemInfo(menu, 0, true, ref parent));
+                        Assert.True(GetMenuItemInfo(menu, 1, true, ref parent));
                         nint childPopup = FindMenuWindow(parent.Submenu);
                         Assert.NotEqual(0, childPopup);
+                        Assert.True(GetMenuItemRect(owner, parent.Submenu, 0, out var topPadding));
+                        Assert.True(GetMenuItemRect(owner, parent.Submenu, 1, out var child));
+                        Assert.True(GetMenuItemRect(owner, parent.Submenu, 2, out var bottomPadding));
+                        int paddingHeight = (int)((6 * GetDpiForWindow(owner) + 48) / 96);
+                        Assert.Equal(paddingHeight, topPadding.Bottom - topPadding.Top);
+                        Assert.Equal(paddingHeight, bottomPadding.Bottom - bottomPadding.Top);
+                        Assert.Equal(topPadding.Bottom, child.Top);
+                        Assert.Equal(child.Bottom, bottomPadding.Top);
                         var nested = new MenuItemInfo { Size = (uint)Marshal.SizeOf<MenuItemInfo>(), Mask = 0x01 };
-                        Assert.True(GetMenuItemInfo(parent.Submenu, 0, true, ref nested));
+                        Assert.True(GetMenuItemInfo(parent.Submenu, 1, true, ref nested));
                         AssertArrow(childPopup, parent.Submenu, (nested.State & 0x80) != 0);
                         Assert.True(PostMessage(childPopup, 0x0100, 0x25, 0)); // VK_LEFT
                     }
@@ -555,15 +670,15 @@ public sealed partial class NativeTrayTests
             void AssertArrow(nint popup, nint menu, bool selected)
             {
                 var info = new MenuItemInfo { Size = (uint)Marshal.SizeOf<MenuItemInfo>(), Mask = 0x01 };
-                Assert.True(GetMenuItemInfo(menu, 0, true, ref info));
+                Assert.True(GetMenuItemInfo(menu, 1, true, ref info));
                 Assert.Equal(selected, (info.State & 0x80) != 0);
-                Assert.True(GetMenuItemRect(owner, menu, 0, out var item));
+                Assert.True(GetMenuItemRect(owner, menu, 1, out var item));
                 var center = new MenuPoint { X = item.Right, Y = (item.Top + item.Bottom) / 2 };
                 Assert.True(ScreenToClient(popup, ref center));
                 int dpi = (int)GetDpiForWindow(popup);
                 int Scale(int value) => (value * dpi + 48) / 96;
-                uint foreground = selected && !dark ? 0x00FFFFFFu : dark ? 0x00E6ECEEu : 0x00282B2Cu;
-                uint background = selected ? (dark ? 0x002C3130u : 0x006E6E6Eu) :
+                uint foreground = dark ? 0x00E6ECEEu : 0x00282B2Cu;
+                uint background = selected ? (dark ? 0x00464B4Au : 0x00E1E1E1u) :
                     (dark ? 0x00242726u : 0x00FFFFFFu);
                 nint dc = GetDC(popup);
                 try
@@ -593,13 +708,13 @@ public sealed partial class NativeTrayTests
                 {
                     nint popup = FindThreadWindow("#32768");
                     nint menu = SendMessage(popup, 0x01E1, 0, 0);
-                    Assert.True(GetMenuItemRect(owner, menu, 0, out var item));
+                    Assert.True(GetMenuItemRect(owner, menu, 1, out var item));
                     var topLeft = new MenuPoint { X = item.Left, Y = item.Top };
                     var bottomRight = new MenuPoint { X = item.Right, Y = item.Bottom };
                     Assert.True(ScreenToClient(popup, ref topLeft));
                     Assert.True(ScreenToClient(popup, ref bottomRight));
                     var info = new MenuItemInfo { Size = (uint)Marshal.SizeOf<MenuItemInfo>(), Mask = 0x20 };
-                    Assert.True(GetMenuItemInfo(menu, 0, true, ref info));
+                    Assert.True(GetMenuItemInfo(menu, 1, true, ref info));
                     nint dc = GetDC(popup);
                     nint drawData = Marshal.AllocHGlobal(Marshal.SizeOf<DrawItem>());
                     try
@@ -623,9 +738,8 @@ public sealed partial class NativeTrayTests
                                 }, drawData, false);
                                 SendMessage(owner, 0x002B, 0, drawData);
                             }
-                            uint foreground = !enabled ? 0x008A9092u :
-                                selected && !dark ? 0x00FFFFFFu : dark ? 0x00E6ECEEu : 0x00282B2Cu;
-                            uint background = selected ? (dark ? 0x002C3130u : 0x006E6E6Eu) :
+                            uint foreground = !enabled ? 0x008A9092u : dark ? 0x00E6ECEEu : 0x00282B2Cu;
+                            uint background = selected ? (dark ? 0x00464B4Au : 0x00E1E1E1u) :
                                 (dark ? 0x00242726u : 0x00FFFFFFu);
                             AssertGlyphColor(dc, centerX - Scale(6), centerY - Scale(5),
                                 centerX + Scale(6), centerY + Scale(5), foreground, background);
@@ -700,14 +814,14 @@ public sealed partial class NativeTrayTests
                     var selection = new MenuMessage { Window = owner, Message = selectionMessage };
                     if (selectionMessage != 0x0100)
                     {
-                        Assert.True(GetMenuItemRect(owner, menu, index, out var item));
+                        Assert.True(GetMenuItemRect(owner, menu, index + 1, out var item));
                         selection.Point = new MenuPoint { X = (item.Left + item.Right) / 2, Y = (item.Top + item.Bottom) / 2 };
                     }
                     else
                     {
-                        Assert.True(HiliteMenuItem(owner, menu, 0, 0x400));
                         Assert.True(HiliteMenuItem(owner, menu, 1, 0x400));
-                        Assert.True(HiliteMenuItem(owner, menu, index, 0x480));
+                        Assert.True(HiliteMenuItem(owner, menu, 2, 0x400));
+                        Assert.True(HiliteMenuItem(owner, menu, index + 1, 0x480));
                         selection.WParam = 0x0D;
                     }
                     Assert.True(CallMsgFilter(ref selection, 2)); // MSGF_MENU: the real installed thread filter.
@@ -728,12 +842,13 @@ public sealed partial class NativeTrayTests
     });
 
     [NativeFact]
-    public void ThemedSelectionFilterLeavesDisabledItemsSubmenusAndEscapeToWindows() => NativeLifecycleTests.RunSta(() =>
+    public void ThemedSelectionFilterLeavesPaddingSeparatorsDisabledItemsSubmenusAndEscapeToWindows() => NativeLifecycleTests.RunSta(() =>
     {
         using var tray = new TrayIcon();
         tray.SetMenuTheme(dark: true);
         tray.SetMenu([
             new TrayMenuItem("Disabled") { IsEnabled = false },
+            TrayMenuItem.Separator(),
             new TrayMenuItem("Submenu") { Items = [new TrayMenuItem("Child")] }
         ]);
         var owner = FindTrayWindow();
@@ -744,7 +859,7 @@ public sealed partial class NativeTrayTests
                 nint popup = FindThreadWindow("#32768");
                 Assert.NotEqual(0, popup);
                 nint menu = SendMessage(popup, 0x01E1, 0, 0);
-                for (uint index = 0; index < 2; index++)
+                foreach (uint index in new uint[] { 0, 1, 2, 3, 4 })
                 {
                     Assert.True(GetMenuItemRect(owner, menu, index, out var item));
                     var message = new MenuMessage
@@ -776,10 +891,10 @@ public sealed partial class NativeTrayTests
                 Assert.NotEqual((nint)0, popup);
                 var menu = SendMessage(popup, 0x01E1, 0, 0); // MN_GETHMENU
                 Assert.NotEqual((nint)0, menu);
-                int minimumHeight = (int)(32 * GetDpiForWindow(owner) / 96);
+                int minimumHeight = (int)(28 * GetDpiForWindow(owner) / 96);
                 for (uint index = 0; index < 2; index++)
                 {
-                    Assert.True(GetMenuItemRect(owner, menu, index, out var bounds));
+                    Assert.True(GetMenuItemRect(owner, menu, index + 1, out var bounds));
                     Assert.True(bounds.Bottom - bounds.Top >= minimumHeight,
                         $"Row {index} is {bounds.Bottom - bounds.Top}px; expected at least {minimumHeight}px.");
                 }
@@ -908,8 +1023,8 @@ public sealed partial class NativeTrayTests
             nint popup = FindThreadWindow("#32768");
             nint menu = SendMessage(popup, 0x01E1, 0, 0);
             var info = new MenuItemInfo { Size = (uint)Marshal.SizeOf<MenuItemInfo>(), Mask = 0x22 };
-            Assert.True(GetMenuItemInfo(menu, 0, true, ref info));
-            Assert.True(GetMenuItemRect(owner, menu, 0, out var item));
+            Assert.True(GetMenuItemInfo(menu, 1, true, ref info));
+            Assert.True(GetMenuItemRect(owner, menu, 1, out var item));
             var topLeft = new MenuPoint { X = item.Left, Y = item.Top };
             var bottomRight = new MenuPoint { X = item.Right, Y = item.Bottom };
             Assert.True(ScreenToClient(popup, ref topLeft));
