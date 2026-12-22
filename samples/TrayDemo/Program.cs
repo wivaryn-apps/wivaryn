@@ -30,7 +30,8 @@ internal static class Program
                   <p>macOS: use the Tray menu at the top left if the menu bar icon is hidden behind the camera notch.
                   After closing this window, select the app in the Dock to access the Tray menu.</p>
                   <p>On Windows, use the tray menu's Theme submenu to switch between Light and Dark.</p>
-                  <p>Left-click the tray icon to show the window; right-click for the menu.</p>
+                  <p>Activate the tray icon to show the window. On Linux, the tray host may activate on a single or
+                  double click; if activation opens the menu instead, choose Show window.</p>
                   <p>Closing this window hides it. Select Quit in the tray menu (or the macOS Tray menu) to exit.</p>
                 </body></html>
                 """);
@@ -44,15 +45,11 @@ internal static class Program
                     Console.Error.WriteLine($"Could not activate the window: {exception.Message}");
                 }
             }
-            if (browser.SupportsWindowVisibility)
+            browser.Closing += (_, e) =>
             {
-                browser.Closing += (_, e) =>
-                {
-                    e.Cancel = true;
-                    browser.Hide();
-                };
-                tray.Click += (_, _) => ShowWindow();
-            }
+                e.Cancel = true;
+                browser.Hide();
+            };
             if (OperatingSystem.IsWindows())
             {
                 tray.SetMenuTheme(darkTheme);
@@ -117,6 +114,7 @@ internal static class Program
             BuildMenu();
             tray.SetToolTip("NativeAOT tray: open the menu to quit");
             tray.SetIcon(null);
+            tray.Click += (_, _) => ShowWindow();
             Console.WriteLine($"Tray ready. PID: {Environment.ProcessId}");
             using var timeout = new CancellationTokenSource();
             if (smokeTest) timeout.CancelAfter(TimeSpan.FromSeconds(30));
