@@ -39,9 +39,9 @@ BrowserApplication.Run();
 
 `Activate()` 会请求将窗口切到前台，但操作系统可能拒绝抢占焦点；应用可捕获并记录激活失败，同时保留已显示的窗口。
 
-托盘功能支持 Windows、macOS 和 Linux。订阅 `Click` 后，左键单击请求还原窗口，右键打开菜单；未订阅时保留原来的菜单行为。托盘双击事件目前仅 Windows 支持；同时订阅单击和双击时，单击会等待系统双击间隔。`Closing` 中取消关闭并隐藏窗口；`Close()` 和 `Dispose()` 则会真正关闭窗口。`TrayIcon` 操作与菜单更新应在创建该对象的 UI 线程进行。
+托盘功能支持 Windows、macOS 和 Linux。订阅 `Click` 后，托盘主激活事件会请求还原窗口；未订阅时保留原来的菜单行为。Linux 的激活对应 StatusNotifierItem 的 `Activate`，桌面托盘宿主可能把单击或双击映射为该激活，因此通常只需订阅 `Click`，不应订阅 Windows-only 的 `DoubleClick`。托盘双击事件目前仅 Windows 支持；同时订阅单击和双击时，单击会等待系统双击间隔。`Closing` 中取消关闭并隐藏窗口；`Close()` 和 `Dispose()` 则会真正关闭窗口。`TrayIcon` 操作与菜单更新应在创建该对象的 UI 线程进行。
 
-Linux 的单击事件使用 StatusNotifierItem，桌面托盘宿主需要支持激活事件；部分桌面环境可能仍将左键用于菜单，因此应保留“打开”菜单作为回退。Linux 还需要 AppIndicator 和 D-Bus 菜单运行时。
+Linux 的托盘激活使用 StatusNotifierItem，桌面托盘宿主需要支持激活事件；各桌面环境可能将单击或双击映射为激活，也可能仍将左键用于菜单，因此应保留“打开”菜单作为回退。Linux 还需要 AppIndicator 和 D-Bus 菜单运行时。
 
 macOS 未指定 `TrayOptions.IconPath` 时，托盘使用创建时的程序图标（与 Dock 一致），保留原色；`tray.SetIcon(null)` 会重新读取当前程序图标。可通过 `BrowserOptions.MacIconPath` 或 `BrowserApplication.SetMacDockIcon` 在创建托盘前设置程序图标。自定义单色托盘图标仍可使用 `IsTemplateIcon` 自动适配深浅色菜单栏。
 
@@ -67,18 +67,29 @@ dotnet build -c Release
 
 ### NativeAOT 发布
 
+默认模板的 Release 发布将页面、Logo、应用图标和 `wivaryn.json` 嵌入程序。Windows 和 Linux 可直接分发单个可执行文件，macOS 仍分发 `.app`。窗口与托盘需要文件路径时，当前平台的内嵌图标会按内容哈希缓存到用户目录。Debug 构建仍保留外部资源。
+
+在可执行文件旁放置完整的 `wivaryn.json` 即可替换内嵌配置，不会逐字段合并。相对路径以配置所在目录为准；同名外部图标优先。升级旧模板时请用空目录验证发布结果，避免旧配置遮盖新默认值。
+
+**发布包为什么更小？** NativeAOT 在编译时会裁剪未使用的代码。Wivaryn 还会复用目标系统的 WebView，省去随应用分发浏览器内核的开销。实际体积取决于目标平台、项目依赖和嵌入的前端资源。
+
+模板以及 `Standalone`、`TrayDemo` 示例已启用 NativeAOT。`OnlineDocs` 和 `CustomWindow` 示例默认使用常规构建。安装[独立发布的 Wivaryn CLI NuGet 工具](https://www.nuget.org/packages/Wivaryn.Cli)后，在模板项目目录中运行 `dotnet wivaryn build` 即可发布当前系统和架构的版本。CLI 默认选择当前系统和架构；`-o` 用于自定义输出目录，只有需要指定不同目标时才使用 `-r <RID>`。跨系统或架构发布受 NativeAOT 支持范围和本机工具链限制，建议在对应目标系统上构建。在 Windows x64 上只需自定义输出目录时，**无需指定 `-r`**：
 
 ```powershell
+dotnet wivaryn build -o .\publish
 ```
 
 在 Windows x64 上，发布目录应包含单个 `MyWivarynApp.exe`；双击即可启动。目标机仍需安装 Microsoft Edge WebView2 Runtime。
 
+在 Linux 或 macOS 上也可直接针对当前系统和架构发布，**无需指定 `-r`**。macOS 上 `dotnet wivaryn build` 会生成 `.app` 应用包；Linux 上会生成可执行文件。请在相应目标平台发布，并确认已安装 .NET NativeAOT 所需本机编译工具链：
 
 ```bash
+dotnet wivaryn build -o ./publish
 ```
 
 macOS 的应用包位于 `./publish/MyWivarynApp.app`，Linux 则可直接运行 `./publish/MyWivarynApp`。
 
+未安装 CLI 时，或发布仓库中已启用 NativeAOT 的示例时，可在相应项目目录运行 `dotnet publish -c Release -r <RID> -o <输出目录>`。
 
 ## 目标机器运行依赖
 
