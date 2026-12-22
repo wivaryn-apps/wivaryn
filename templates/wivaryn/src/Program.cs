@@ -17,6 +17,9 @@ internal static class Program
         html = html.Replace("src=\"logo.png\"",
             $"src=\"data:image/png;base64,{Convert.ToBase64String(logoBytes.ToArray())}\"",
             StringComparison.Ordinal);
+        // Relative URLs such as assets/video.mp4 resolve to the published assets folder next to the executable.
+        string assetRoot = AppContext.BaseDirectory;
+        html = WebPage.WithBaseDirectory(html, assetRoot);
 
         string pagePath = Path.Combine(Path.GetTempPath(), $"Wivaryn-{Guid.NewGuid():N}.html");
         File.WriteAllText(pagePath, html, new System.Text.UTF8Encoding(false));
@@ -29,6 +32,7 @@ internal static class Program
 #endif
 //+:cnd:noEmit
             using var browser = new BrowserView(options);
+            browser.AllowFileAccess(assetRoot);
             TrayIcon? CreateTray()
             {
                 try
