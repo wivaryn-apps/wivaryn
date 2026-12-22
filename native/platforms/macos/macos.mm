@@ -154,7 +154,7 @@ WB_EXPORT void* WB_CALL wb_create(void* parent, const char* title, int width, in
             auto enable = reinterpret_cast<DeveloperToolsShortcut>(
                 dlsym(state->developer_tools_library, "wb_macos_enable_developer_tools"));
             if (!enable) {
-                fail("The macOS development inspector helper is outdated. Rebuild the application.");
+                fail("The macOS development inspector helper is outdated. Update the standalone Wivaryn CLI and rebuild the application.");
                 return nullptr;
             }
             if (const char* error = enable((__bridge void*)state->view)) {
