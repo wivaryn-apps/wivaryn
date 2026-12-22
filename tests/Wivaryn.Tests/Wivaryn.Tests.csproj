@@ -10,5 +10,8 @@
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
     <ProjectReference Include="..\..\src\Wivaryn\Wivaryn.csproj" />
+    <EmbeddedResource Include="..\..\templates\wivaryn\wivaryn.json" LogicalName="Wivaryn.Config" />
+    <EmbeddedResource Include="..\..\templates\wivaryn\wwwroot\app-icon.ico" LogicalName="Wivaryn.Icon.app-icon.ico" />
+    <EmbeddedResource Include="..\..\templates\wivaryn\wwwroot\app-icon.png" LogicalName="Wivaryn.Icon.app-icon.png" />
   </ItemGroup>
 </Project>
