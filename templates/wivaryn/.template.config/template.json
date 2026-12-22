@@ -7,6 +7,9 @@
   "sourceName": "WivarynTemplate",
   "classifications": [ "Desktop", "Web" ],
   "tags": { "language": "C#", "type": "project" },
+  "sources": [
+    { "modifiers": [ { "copyOnly": [ "NativeAot.targets" ] } ] }
+  ],
   "symbols": {
     "framework": {
       "type": "parameter",
