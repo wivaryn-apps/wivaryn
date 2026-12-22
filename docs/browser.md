@@ -106,6 +106,18 @@ browser.NavigateToHtml("""
 
 这是直接加载 HTML 字符串的简便方式。若应用包含多个本地文件，建议使用有资源目录和显式命令白名单的 [`LocalApplication`](local-app.md)，而不要把前端文件拼成一个超长字符串。
 
+### 读取可执行文件旁的本地资源
+
+通过 `file://` 加载的页面引用其他本地文件（例如随程序发布的 `assets/` 目录中的视频）时，Windows 和 Linux 默认允许；macOS 的 WKWebView 只允许读取页面所在目录。调用 `AllowFileAccess` 可在导航前声明页面允许读取的目录：
+
+```csharp
+using var browser = new BrowserView(options);
+browser.AllowFileAccess(AppContext.BaseDirectory);
+browser.Navigate(new Uri(pagePath).AbsoluteUri);
+```
+
+该目录必须是绝对路径。macOS 上若页面本身位于该目录之外（例如写入临时目录的页面），读取范围会放宽到两者的共同父目录。新项目模板以此方式让嵌入的 `index.html` 引用发布到可执行文件旁的 `assets/` 资源。
+
 ## JavaScript 与 C# 双向通信
 
 前端可以通过 `window.external.sendMessage` 向 .NET 发送字符串。C# 通过 `MessageReceived` 接收；发送回网页时，C# 调用 `SendMessage`，网页通过 `message` 事件接收。
