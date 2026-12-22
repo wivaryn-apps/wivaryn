@@ -26,6 +26,7 @@ struct Browser {
     bool open = true;
     bool open_external_links = false;
     bool notify_close = false;
+    NSURL* file_access_root = nil;
     void* developer_tools_library = nullptr;
     DeveloperToolsShortcut developer_tools_shortcut = nullptr;
     id developer_tools_monitor = nil;
@@ -98,6 +99,21 @@ struct Browser {
 namespace {
 using Owner = std::shared_ptr<Browser>;
 Browser& browser(void* value) { return **static_cast<Owner*>(value); }
+
+// WKWebView only loads a file URL contained in the read-access URL, so a document outside the configured
+// root (e.g. a temporary page using assets next to the executable) widens access to their common ancestor.
+NSURL* read_access_url(const Browser& state, NSURL* document) {
+    NSURL* page = [document URLByDeletingLastPathComponent];
+    if (!state.file_access_root) return page;
+    NSArray<NSString*>* root = [state.file_access_root URLByStandardizingPath].pathComponents;
+    NSArray<NSString*>* directory = [page URLByStandardizingPath].pathComponents;
+    NSUInteger shared = 0;
+    while (shared < root.count && shared < directory.count && [root[shared] isEqualToString:directory[shared]])
+        ++shared;
+    if (shared == root.count) return state.file_access_root;
+    NSString* ancestor = [NSString pathWithComponents:[root subarrayWithRange:NSMakeRange(0, shared)]];
+    return [NSURL fileURLWithPath:ancestor isDirectory:YES];
+}
 }
 
 WB_EXPORT int WB_CALL wb_macos_set_dock_icon(const char* path) {
@@ -289,9 +305,21 @@ WB_EXPORT int WB_CALL wb_navigate(void* value, const char* content, int is_html)
             NSURL* url = [NSURL URLWithString:text];
             if (!url) return fail("The navigation URL is invalid.");
             if (url.fileURL)
-                [state.view loadFileURL:url allowingReadAccessToURL:[url URLByDeletingLastPathComponent]];
+                [state.view loadFileURL:url allowingReadAccessToURL:read_access_url(state, url)];
             else [state.view loadRequest:[NSURLRequest requestWithURL:url]];
         }
+        return 1;
+    }
+}
+
+WB_EXPORT int WB_CALL wb_set_file_access_root(void* value, const char* path) {
+    @autoreleasepool {
+        auto& state = browser(value);
+        if (!state.open) return fail("The browser is closed.");
+        if (!path || *path != '/') return fail("An absolute file access directory is required.");
+        NSURL* root = [NSURL fileURLWithPath:[NSString stringWithUTF8String:path] isDirectory:YES];
+        if (!root) return fail("The file access directory is invalid.");
+        state.file_access_root = [root URLByStandardizingPath];
         return 1;
     }
 }

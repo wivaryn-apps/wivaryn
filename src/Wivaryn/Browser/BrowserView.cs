@@ -197,6 +197,24 @@ public sealed unsafe partial class BrowserView : IDisposable
         _navigationRequested = true;
     }
 
+    /// <summary>
+    /// Lets file:// documents read files under <paramref name="directory"/>, such as an assets folder published next to the executable.
+    /// Call before <see cref="Navigate"/>. Windows and Linux already permit file subresources; macOS applies it to later file navigations
+    /// and widens access to the common ancestor when the document lives outside the directory.
+    /// </summary>
+    public void AllowFileAccess(string directory)
+    {
+        VerifyAccess();
+        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
+        if (directory.Contains('\0'))
+            throw new ArgumentException("Paths cannot contain embedded null characters.", nameof(directory));
+        if (!Path.IsPathRooted(directory))
+            throw new ArgumentException("An absolute directory is required.", nameof(directory));
+        if ((NativeMethods.Features() & 1024) == 0)
+            throw new PlatformNotSupportedException("File access roots require an updated native bridge. Rebuild the native library.");
+        Check(NativeMethods.SetFileAccessRoot(_native, Path.GetFullPath(directory)));
+    }
+
     /// <summary>Loads an isolated resource catalog. Call once, immediately after construction, before pumping events.</summary>
     public void LoadApplication(LocalApplication application)
     {

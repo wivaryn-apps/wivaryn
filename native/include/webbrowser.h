@@ -38,7 +38,12 @@ WB_EXPORT void WB_CALL wb_destroy(void* browser);
 // Feature bit 128: process-wide macOS Dock icon.
 // Feature bit 256: macOS standalone window show/hide/activate and close notifications.
 // Feature bit 512: tray primary activation subscription.
+// Feature bit 1024: file:// documents may read a caller-specified directory (see wb_set_file_access_root).
 WB_EXPORT int WB_CALL wb_features();
+// Lets file:// documents read files under an absolute directory, e.g. assets published next to the executable.
+// Windows and Linux already permit file subresources and accept the call; macOS applies it to later file navigations,
+// widening to the common ancestor when the document lives outside the directory.
+WB_EXPORT int WB_CALL wb_set_file_access_root(void* browser, const char* path);
 // icon: 0 information, 1 warning, 2 error. Blocks until dismissed.
 WB_EXPORT int WB_CALL wb_show_owned_message_box(void* browser, const char* message, const char* title, int icon);
 #if defined(__APPLE__)

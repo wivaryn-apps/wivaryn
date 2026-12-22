@@ -526,7 +526,14 @@ WB_EXPORT int WB_CALL wb_set_open_external_links(void* value, int enabled) {
     return 1;
 }
 
-WB_EXPORT int WB_CALL wb_features() { return 15 | 64 | 512; }
+WB_EXPORT int WB_CALL wb_set_file_access_root(void* value, const char* path) {
+    auto& state = browser(value);
+    if (!state.window) return fail("The browser is closed.");
+    if (!path || !*path) return fail("A file access directory is required.");
+    return 1; // WebView2 already lets file:// documents load file:// subresources.
+}
+
+WB_EXPORT int WB_CALL wb_features() { return 15 | 64 | 512 | 1024; }
 
 WB_EXPORT int WB_CALL wb_show_owned_message_box(void* value, const char* message, const char* title, int icon) {
     auto& state = browser(value);

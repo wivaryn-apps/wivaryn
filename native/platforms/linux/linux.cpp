@@ -314,6 +314,13 @@ WB_EXPORT int WB_CALL wb_set_open_external_links(void* value, int enabled) {
     return 1;
 }
 
+WB_EXPORT int WB_CALL wb_set_file_access_root(void* value, const char* path) {
+    auto& state = browser(value);
+    if (!state.open) return fail("The browser is closed.");
+    if (!path || *path != '/') return fail("An absolute file access directory is required.");
+    return 1; // WebKitGTK already lets file:// documents load file:// subresources.
+}
+
 WB_EXPORT int WB_CALL wb_execute(void* value, const char* script) {
     auto& owner = *static_cast<Owner*>(value);
     if (!owner->open) return fail("The browser is closed.");
