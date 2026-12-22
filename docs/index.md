@@ -7,6 +7,10 @@
 
 Wivaryn 使用系统 WebView，将 HTML、CSS 和 JavaScript 带入原生桌面窗口。通过 .NET 连接系统能力，轻松构建跨平台应用。
 
+**轻量化发布**：运行 `dotnet wivaryn build` 即可发布模板应用，无需打包浏览器内核，分发包更小。
+
+模板项目使用的命令行工具 [Wivaryn CLI](https://www.nuget.org/packages/Wivaryn.Cli) 独立维护。
+
 [开始使用](getting-started.md){ .md-button .md-button--primary }
 [查看 GitHub](https://github.com/wivaryn-apps/wivaryn){ .md-button }
 
