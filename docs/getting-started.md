@@ -60,29 +60,39 @@ cd MyWivarynApp
 开发时运行热重载：
 
 ```sh
+dotnet wivaryn dev
 ```
 
 发布 NativeAOT 单文件：
 
 ```sh
+dotnet wivaryn build
 ```
 
-模板创建的项目会将前端文件作为程序集资源嵌入，并配置为 NativeAOT 应用。修改网页后重新运行即可验证界面。
+模板默认启用 NativeAOT，并将前端文件嵌入应用。应用使用系统 WebView，无需打包 Chromium 内核，因此发布包更小。修改网页后重新运行即可验证界面。
 
 ### 使用命令行工具 {#command-line-tools}
 
+创建项目时确认安装[独立发布的 Wivaryn CLI NuGet 工具](https://www.nuget.org/packages/Wivaryn.Cli)，即可在项目目录使用以下命令。Visual Studio 用户也可以直接按 F5 运行，不需要安装 CLI。CLI 以 .NET 8 为目标，未安装 .NET 8 时允许使用更高大版本运行时启动；应用本身仍需目标框架对应的 SDK 和运行时：
 
 ```powershell
+dotnet wivaryn dev
+dotnet wivaryn build
 ```
 
+`dev` 调用 `dotnet watch run`；`build` 调用 `dotnet publish -c Release`，默认使用模板配置的当前平台 RID，生成 NativeAOT 单文件。可传入 `-r` 指定目标 RID、`-o` 指定输出目录。macOS 上，`build` 会自动将发布结果打包为 `<输出目录>/<项目名>.app`，并根据 `wivaryn.json` 的 `macIcon`（或 `icon`）生成 Finder 图标；默认输出目录为项目下的 `publish`，默认模板已配置示例图标。Test、UAT、Prod 部署都使用 `build`。新模板的 Debug 构建默认启用开发者工具，Release 默认关闭；需要时可用 `dotnet wivaryn build -devtools` 显式启用。启用该选项的 macOS 构建包含 WebKit 私有 API helper，不适用于 Mac App Store。
 
+如果创建项目时未安装 CLI，可在项目目录手动安装；已安装时可按需更新：
 
 ```powershell
 # 手动安装（包含预览版）
+dotnet tool install Wivaryn.Cli --local --prerelease
 
 # 更新
+dotnet tool update Wivaryn.Cli --local --prerelease
 ```
 
+检出已有项目后，可运行 `dotnet tool restore` 恢复项目指定的 CLI 版本。
 
 ## 3. 运行仓库示例和模板项目
 
@@ -124,16 +134,23 @@ dotnet new list wivaryn
 
 ### 发布提示引用的 `src\Wivaryn\Wivaryn.csproj` 不存在
 
+这是旧模板生成的仓库相对项目引用，不是 CLI 还原失败。独立应用应使用 NuGet 包，无需克隆 Wivaryn 源码。删除生成项目文件中指向 `..\..\src\Wivaryn\Wivaryn.csproj` 的 `ProjectReference`，然后在项目目录运行：
 
 ```powershell
 dotnet add package Wivaryn --prerelease
+dotnet wivaryn build
 ```
 
+如果项目已有带条件的 `Wivaryn` `PackageReference`，请先删除其 `Condition`，让包引用始终生效。本地开发版模板应使用同次构建的 `Wivaryn` 包，并配置相应的本地 NuGet 源，避免使用缺少新 API 的旧包。更新 CLI 不会修改已生成的项目文件。
 
+### CLI 提示必须安装 .NET 8，但机器已安装更新版本
 
+如果错误指向工具目录中的 `Wivaryn.Cli.dll`，说明失败的是 CLI 启动，而不是应用发布。旧版 CLI（如 `0.1.0-preview3`）默认不能使用更高大版本运行时；应用的 `dotnet publish` 成功不会改变 CLI 的运行时要求。
 
+可并行安装与当前架构匹配的 .NET 8 运行时，或更新到包含运行时向前兼容配置的 CLI 版本。macOS/Linux 上也可先仅对本次命令允许跨大版本运行：
 
 ```bash
+DOTNET_ROLL_FORWARD=Major dotnet wivaryn dev
 ```
 
 此环境变量会被开发子进程继承，适合临时验证；它不等于已验证应用在新运行时上的全部兼容性。长期使用应安装应用目标框架对应的运行时，或将项目目标框架改为已安装且受支持的版本。仅安装 .NET 11 时，新项目可通过 `dotnet new wivaryn -n MyWivarynApp --framework net11.0` 创建。
@@ -150,10 +167,13 @@ dotnet add package Wivaryn --prerelease
 
 即使 .NET 安装在 `~/.dotnet` 而不是 Snap 中，Snap 版 VS Code 的终端仍可能通过 `GTK_PATH`、`GTK_EXE_PREFIX`、`GTK_IM_MODULE_FILE` 或 `GIO_MODULE_DIR` 注入 Snap 模块路径；只清除 `LD_LIBRARY_PATH` / `LD_PRELOAD` 不一定能解决。
 
+CLI 的 Linux `dev` 启动逻辑会根据上述变量对应的 `_VSCODE_SNAP_ORIG` 标记恢复原值；原值为空时仅从子进程环境移除该变量。没有对应标记的变量保持不变，不修改当前终端、`build` 或 `publish` 的环境。此修复需要包含该改动的 CLI 版本，仅更新 `Wivaryn` 应用包不会更新已安装的 CLI。
 
+尚未使用包含修复的 CLI、且确认上述四个变量由 Snap VS Code 注入时，可在同一项目目录临时验证完整的 `dev` 流程：
 
 ```bash
 env -u GTK_PATH -u GTK_EXE_PREFIX -u GTK_IM_MODULE_FILE -u GIO_MODULE_DIR \
+  dotnet wivaryn dev
 ```
 
 如果仍失败，继续检查：
@@ -163,6 +183,7 @@ env -u GTK_PATH -u GTK_EXE_PREFIX -u GTK_IM_MODULE_FILE -u GIO_MODULE_DIR \
 3. 如果仍继承了动态库环境变量，可在项目目录中仅对本次启动移除它们：
 
    ```bash
+   env -u LD_LIBRARY_PATH -u LD_PRELOAD dotnet wivaryn dev
    ```
 
 不要删除、替换或软链接系统/Snap 中的 `libc`、`libpthread`，也不要通过禁用 WebKit 沙箱处理此问题。如果清理后仍报错，请提供 Ubuntu 版本、`dotnet --info` 以及以下环境检查结果（分享前检查并隐藏敏感信息）：
@@ -178,15 +199,19 @@ printenv | grep -E '^(LD_|SNAP|GTK_|GIO_|LIBGL_|WEBKIT_)'
 ```bash
 env -u LD_LIBRARY_PATH -u LD_PRELOAD \
   LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 \
+  dotnet wivaryn dev
 ```
 
 该设置仅用于本次启动排障，软件渲染可能降低性能，不建议未经验证就设为全局环境变量。
 
-#### `PublishAot` 导致不支持 Hot Reload
+#### 为什么 `dev` 会重启应用而不是热重载？
 
-模板默认启用 NativeAOT。`dotnet watch` 提示不能热重载、修改后将重启应用，不是此次崩溃的原因。需要在开发时关闭 AOT 限制，可运行：
+`dotnet wivaryn dev` 调用 `dotnet watch run`，默认以 JIT 方式运行，不执行 NativeAOT 编译。但模板为发布设置的 `PublishAot=true` 在 Debug 配置下也生效。
+
+如果 `dotnet watch` 加载项目后提示因 `PublishAot` 不支持热重载，它仍会监听文件变化，但会重启应用来应用修改。这个提示与上面的 glibc 冲突无关。要在本次开发会话中启用热重载，可以临时覆盖该属性：
 
 ```bash
+dotnet wivaryn dev --property:PublishAot=false
 ```
 
-该参数只影响本次命令，不改变项目的 NativeAOT 发布配置；可热重载的修改类型仍取决于 .NET 的支持范围。
+请使用完整的 `--property`，因为 `dotnet watch` 可能将 `-p` 解析为 `--project`。该参数不会更改项目的 NativeAOT 发布配置。对于 .NET 不支持热重载的修改，仍需重启应用。
