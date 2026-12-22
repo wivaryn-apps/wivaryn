@@ -7,11 +7,12 @@
     <OutputType Condition="'$(Configuration)' == 'Release' And $(RuntimeIdentifier.StartsWith('win-'))">WinExe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <PublishAot>true</PublishAot>
+    <PublishAot Condition="'$(Configuration)' != 'Debug'">true</PublishAot>
     <RollForward>LatestMajor</RollForward>
     <WivarynSamplePackageVersion Condition="'$(WivarynSamplePackageVersion)' == ''">__WIVARYN_PACKAGE_VERSION__</WivarynSamplePackageVersion>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
+  <Import Project="NativeAot.targets" />
   <ItemGroup>
     <PackageReference Include="Wivaryn" Version="$(WivarynSamplePackageVersion)" />
     <EmbeddedResource Include="wwwroot\index.html" LogicalName="WivarynTemplate.IndexHtml" />
