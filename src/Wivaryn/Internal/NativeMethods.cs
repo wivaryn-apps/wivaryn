@@ -21,8 +21,15 @@ internal static unsafe partial class NativeMethods
     {
         string? path = EmbeddedMacDeveloperToolsLibrary.Value;
         if (path is not null)
-            Environment.SetEnvironmentVariable("WIVARYN_MACOS_DEVTOOLS_LIBRARY", path);
+        {
+            if (SetMacDeveloperToolsLibrary(path) == 0)
+                throw Error();
+        }
     }
+
+    [LibraryImport(Library, EntryPoint = "wb_macos_set_developer_tools_library", StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int SetMacDeveloperToolsLibrary(string path);
 
     private static nint ResolveLibrary(string libraryName, Assembly assembly, DllImportSearchPath? searchPath) =>
         libraryName == Library ? EmbeddedLibrary.Value : 0;

@@ -48,6 +48,8 @@ WB_EXPORT int WB_CALL wb_set_file_access_root(void* browser, const char* path);
 WB_EXPORT int WB_CALL wb_show_owned_message_box(void* browser, const char* message, const char* title, int icon);
 #if defined(__APPLE__)
 WB_EXPORT int WB_CALL wb_macos_set_dock_icon(const char* path);
+// Explicit path for embedded helpers; the environment remains a fallback for CLI dev mode.
+WB_EXPORT int WB_CALL wb_macos_set_developer_tools_library(const char* path);
 #endif
 #if defined(_WIN32)
 WB_EXPORT void* WB_CALL wb_create_centered(void* parent, const char* title, int width, int height,

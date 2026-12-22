@@ -99,6 +99,7 @@ struct Browser {
 namespace {
 using Owner = std::shared_ptr<Browser>;
 Browser& browser(void* value) { return **static_cast<Owner*>(value); }
+std::string configured_developer_tools_library;
 
 // WKWebView only loads a file URL contained in the read-access URL, so a document outside the configured
 // root (e.g. a temporary page using assets next to the executable) widens access to their common ancestor.
@@ -114,6 +115,13 @@ NSURL* read_access_url(const Browser& state, NSURL* document) {
     NSString* ancestor = [NSString pathWithComponents:[root subarrayWithRange:NSMakeRange(0, shared)]];
     return [NSURL fileURLWithPath:ancestor isDirectory:YES];
 }
+}
+
+WB_EXPORT int WB_CALL wb_macos_set_developer_tools_library(const char* path) {
+    if (![NSThread isMainThread]) return fail("The macOS developer inspector must be configured on the main thread.");
+    if (!path || !*path) return fail("The macOS developer inspector library path cannot be empty.");
+    configured_developer_tools_library = path;
+    return 1;
 }
 
 WB_EXPORT int WB_CALL wb_macos_set_dock_icon(const char* path) {
@@ -152,7 +160,9 @@ WB_EXPORT void* WB_CALL wb_create(void* parent, const char* title, int width, in
             injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:NO]];
         state->view = [[WBWebView alloc] initWithFrame:NSMakeRect(0, 0, width, height) configuration:configuration];
         ((WBWebView*)state->view).defaultContextMenuEnabled = default_context_menu != 0;
-        const char* devtools_path = std::getenv("WIVARYN_MACOS_DEVTOOLS_LIBRARY");
+        const char* devtools_path = configured_developer_tools_library.empty()
+            ? std::getenv("WIVARYN_MACOS_DEVTOOLS_LIBRARY")
+            : configured_developer_tools_library.c_str();
         if (developer_tools && devtools_path && *devtools_path) {
             state->developer_tools_library = dlopen(devtools_path, RTLD_NOW | RTLD_LOCAL);
             if (!state->developer_tools_library) {
