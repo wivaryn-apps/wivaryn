@@ -130,7 +130,9 @@ dotnet new list wivaryn
 
 ### 找不到 .NET SDK
 
-执行 `dotnet --list-sdks` 检查 SDK。目标 `net10.0` 或 `net11.0` 时，机器必须安装相应版本 SDK；仅安装运行时不够。
+执行 `dotnet --list-sdks` 检查 SDK。目标 `net10.0` 或 `net11.0` 时，机器必须安装相应版本或更高版本的 SDK；仅安装运行时不够。
+
+使用 SDK 10.0.400 发布 NativeAOT 时，模板为 .NET 8、9、10 分别选择 8.0.34、9.0.23、10.0.16，以避开 GHSA-p3jp-9v83-76w9。显式指定的 `RuntimeFrameworkVersion` 优先。正式版 .NET 11 已包含修复，使用 SDK 默认补丁版本。仓库根目录的 `global.json` 选择 SDK 10；验证 .NET 11 时，请在仓库外生成项目并切换到该目录运行 `dotnet --version`，确认使用 SDK 11 或更高版本。
 
 ### 发布提示引用的 `src\Wivaryn\Wivaryn.csproj` 不存在
 
@@ -206,9 +208,9 @@ env -u LD_LIBRARY_PATH -u LD_PRELOAD \
 
 #### 为什么 `dev` 会重启应用而不是热重载？
 
-`dotnet wivaryn dev` 调用 `dotnet watch run`，默认以 JIT 方式运行，不执行 NativeAOT 编译。但模板为发布设置的 `PublishAot=true` 在 Debug 配置下也生效。
+`dotnet wivaryn dev` 调用 `dotnet watch run`，默认以 JIT 方式运行。新模板在 Debug 配置下不再默认启用 `PublishAot`，无需还原 NativeAOT 编译器；Release 发布仍默认启用 NativeAOT。
 
-如果 `dotnet watch` 加载项目后提示因 `PublishAot` 不支持热重载，它仍会监听文件变化，但会重启应用来应用修改。这个提示与上面的 glibc 冲突无关。要在本次开发会话中启用热重载，可以临时覆盖该属性：
+如果旧项目在 Debug 下也启用了 `PublishAot`，`dotnet watch` 可能提示不支持热重载，并在文件变化时重启应用。这个提示与上面的 glibc 冲突无关。要在本次开发会话中启用热重载，可以临时覆盖该属性：
 
 ```bash
 dotnet wivaryn dev --property:PublishAot=false
