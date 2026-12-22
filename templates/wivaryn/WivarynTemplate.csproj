@@ -16,6 +16,11 @@
     <PackageReference Include="Wivaryn" Version="$(WivarynSamplePackageVersion)" />
     <EmbeddedResource Include="wwwroot\index.html" LogicalName="WivarynTemplate.IndexHtml" />
     <EmbeddedResource Include="wwwroot\logo.png" LogicalName="WivarynTemplate.Logo" />
+    <EmbeddedResource Include="wivaryn.json" LogicalName="Wivaryn.Config" />
+    <EmbeddedResource Include="wwwroot\app-icon.ico" LogicalName="Wivaryn.Icon.app-icon.ico" />
+    <EmbeddedResource Include="wwwroot\app-icon.png" LogicalName="Wivaryn.Icon.app-icon.png" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
     <None Include="wwwroot\logo.png" Link="logo.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="wwwroot\app-icon.png" Link="app-icon.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="wwwroot\app-icon.ico" Link="app-icon.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
