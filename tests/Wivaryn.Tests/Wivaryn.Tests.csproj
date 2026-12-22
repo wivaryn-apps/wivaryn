@@ -13,5 +13,6 @@
     <EmbeddedResource Include="..\..\templates\wivaryn\wivaryn.json" LogicalName="Wivaryn.Config" />
     <EmbeddedResource Include="..\..\templates\wivaryn\wwwroot\app-icon.ico" LogicalName="Wivaryn.Icon.app-icon.ico" />
     <EmbeddedResource Include="..\..\templates\wivaryn\wwwroot\app-icon.png" LogicalName="Wivaryn.Icon.app-icon.png" />
+    <Compile Include="..\..\templates\wivaryn\src\WebPage.cs" Link="TemplateWebPage.cs" />
   </ItemGroup>
 </Project>
