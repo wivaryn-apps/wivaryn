@@ -1,4 +1,5 @@
 <Project>
+  <Import Project="templates\wivaryn\NativeAot.targets" Condition="'$(MSBuildProjectName)' != 'WivarynTemplate' And '$(PublishAot)' == 'true'" />
   <PropertyGroup>
     <BrowserNativeRid Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</BrowserNativeRid>
     <BrowserNativeRid Condition="'$(BrowserNativeRid)' == ''">$(NETCoreSdkRuntimeIdentifier)</BrowserNativeRid>
