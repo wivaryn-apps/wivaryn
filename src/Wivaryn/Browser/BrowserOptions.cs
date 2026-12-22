@@ -94,21 +94,29 @@ public sealed class BrowserOptions
             Path.GetFullPath(GetDefaultUserDataDirectory(ApplicationIdentifier, BrowserCacheName)),
             OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
-    /// <summary>Loads window options from a JSON file. Relative paths are resolved beside the app first.</summary>
-    public static BrowserOptions Load(string path = "wivaryn.json")
+    /// <summary>Loads window options beside the app, falling back to the bundled default configuration.</summary>
+    public static BrowserOptions Load(string path = "wivaryn.json") =>
+        Load(path, AppContext.BaseDirectory, Assembly.GetEntryAssembly());
+
+    internal static BrowserOptions Load(string path, string baseDirectory, Assembly? assembly)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
-        string fullPath = Path.IsPathRooted(path)
-            ? Path.GetFullPath(path)
-            : ResolveRelativePath(path);
-        if (!File.Exists(fullPath))
-            throw new FileNotFoundException("The Wivaryn JSON configuration file was not found.", fullPath);
+        string fullPath = Path.GetFullPath(path, baseDirectory);
+        using Stream? embedded = path == "wivaryn.json" && !File.Exists(fullPath)
+            ? assembly?.GetManifestResourceStream("Wivaryn.Config")
+            : null;
+        if (embedded is null && !File.Exists(fullPath))
+        {
+            fullPath = Path.GetFullPath(path);
+            if (!File.Exists(fullPath))
+                throw new FileNotFoundException("The Wivaryn JSON configuration file was not found.", fullPath);
+        }
 
-        string json;
         try
         {
-            json = File.ReadAllText(fullPath);
+            using var reader = new StreamReader(embedded ?? File.OpenRead(fullPath));
+            string json = reader.ReadToEnd();
             var options = JsonSerializer.Deserialize(json, BrowserOptionsJsonContext.Default.BrowserOptions)
                 ?? throw new InvalidDataException("The Wivaryn JSON configuration cannot be null.");
             options.Validate();
@@ -118,6 +126,21 @@ public sealed class BrowserOptions
             ResolveIconPath(fullPath, options, nameof(options.WindowsIconPath), value => options.WindowsIconPath = value);
             ResolveIconPath(fullPath, options, nameof(options.LinuxIconPath), value => options.LinuxIconPath = value);
             ResolveIconPath(fullPath, options, nameof(options.MacIconPath), value => options.MacIconPath = value);
+            if (path == "wivaryn.json" && assembly is not null)
+            {
+                string? icon = options.GetPlatformIconPath();
+                if (icon is not null && !File.Exists(icon) && Path.GetDirectoryName(icon) == Path.GetDirectoryName(fullPath))
+                {
+                    using Stream? resource = assembly.GetManifestResourceStream("Wivaryn.Icon." + Path.GetFileName(icon));
+                    if (resource is not null)
+                    {
+                        string cached = CacheIcon(resource, Path.GetExtension(icon));
+                        if (OperatingSystem.IsWindows()) options.WindowsIconPath = cached;
+                        else if (OperatingSystem.IsLinux()) options.LinuxIconPath = cached;
+                        else options.MacIconPath = cached;
+                    }
+                }
+            }
             return options;
         }
         catch (JsonException exception)
@@ -130,12 +153,37 @@ public sealed class BrowserOptions
         }
     }
 
-    private static string ResolveRelativePath(string path)
+    /// <summary>Gets the resolved window icon for the current platform, also usable by the tray.</summary>
+    public string? GetPlatformIconPath() => OperatingSystem.IsWindows() ? WindowsIconPath ?? IconPath
+        : OperatingSystem.IsLinux() ? LinuxIconPath ?? IconPath : MacIconPath ?? IconPath;
+
+    private static string CacheIcon(Stream resource, string extension)
     {
-        string besideApp = Path.Combine(AppContext.BaseDirectory, path);
-        if (File.Exists(besideApp))
-            return Path.GetFullPath(besideApp);
-        return Path.GetFullPath(path);
+        string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
+            Environment.SpecialFolderOption.Create);
+        if (string.IsNullOrEmpty(root))
+            throw new InvalidOperationException("The application icon cache directory could not be determined.");
+        string directory = Directory.CreateDirectory(Path.Combine(root, "Wivaryn", "icons")).FullName;
+        using var buffer = new MemoryStream();
+        resource.CopyTo(buffer);
+        byte[] bytes = buffer.ToArray();
+        string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+        string file = Path.Combine(directory, hash + extension);
+        if (File.Exists(file) && File.ReadAllBytes(file).AsSpan().SequenceEqual(bytes))
+            return file;
+
+        string temporary = Path.Combine(directory, Path.GetRandomFileName());
+        try
+        {
+            using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                output.Write(bytes);
+            File.Move(temporary, file, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(temporary);
+        }
+        return file;
     }
 
     private static string ResolveConfiguredPath(string configPath, string path) =>
