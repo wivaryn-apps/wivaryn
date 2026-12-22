@@ -13,6 +13,10 @@
 
 详细使用教程：[Wivaryn 文档](https://wivaryn-apps.github.io/wivaryn/)
 
+**轻量化发布**：在模板项目中运行 `dotnet wivaryn build`，即可通过 NativeAOT 生成原生应用。Wivaryn 使用系统 WebView，无需随应用打包 Chromium 内核，显著减小分发包体积。
+
+命令行工具 [Wivaryn CLI](https://www.nuget.org/packages/Wivaryn.Cli) 独立维护和发布；使用方法见[快速开始](docs/getting-started.md#command-line-tools)。
+
 | 平台 | WebView |
 |---|---|
 | Windows | WebView2 |
@@ -68,30 +72,38 @@ cd MyWivarynApp
 开发时运行热重载：
 
 ```sh
+dotnet wivaryn dev
 ```
 
 发布 NativeAOT 单文件：
 
 ```sh
+dotnet wivaryn build
 ```
 
+`dotnet build` 是常规编译，不会生成单文件。模板已启用 NativeAOT；安装 [Wivaryn CLI](docs/getting-started.md#command-line-tools) 后，在项目目录运行 `dotnet wivaryn build` 即可发布当前系统和架构的版本，无需指定 `-r` 或 `-o`。当前系统和架构由构建机决定：例如在 Linux x64 上直接运行该命令就会发布 Linux x64 版本。`-r` 用于显式指定目标 RID，`-o` 用于自定义输出目录；macOS 输出为 `publish/<项目名>.app`，其他平台输出可执行文件。跨系统或架构发布受 NativeAOT 支持范围和本机工具链限制，建议在对应目标系统上构建。
 
 编译当前环境可用的版本：
 
 ```sh
+dotnet wivaryn build
 ```
 
 在 Windows x64 上，只需自定义输出目录时，**无需指定 `-r`**：
 
 ```powershell
+dotnet wivaryn build -o .\publish
 ```
 
+在 Linux 或 macOS 上也一样，**无需指定 `-r`**；CLI 会自动选择当前系统和架构：
 
 ```bash
+dotnet wivaryn build -o ./publish
 ```
 
 只有需要显式指定不同的目标系统或架构时，才使用 `-r <RID>`；跨系统或架构发布受 NativeAOT 支持范围和本机工具链限制。
 
+未安装 CLI 时，也可在项目目录运行 `dotnet publish -c Release -r <RID> -o <输出目录>`。
 
 Windows 目标机必须有 Microsoft Edge WebView2 Runtime；macOS 使用系统自带的 WKWebView，无需额外安装；Linux 运行前需安装 WebKitGTK 4.1，使用系统托盘时还需要 AppIndicator 运行时。
 
@@ -99,10 +111,14 @@ Ubuntu 上若出现 `/snap/core20/.../libpthread.so.0` 与 `GLIBC_PRIVATE` 错�
 
 ## 命令行工具
 
+创建项目时，确认安装 Wivaryn CLI。安装后，在项目目录运行 `dotnet wivaryn dev` 启动开发，或运行 `dotnet wivaryn build` 发布应用。Visual Studio 用户也可以直接按 F5 运行，不需要安装 CLI。手动安装和更新方法见[快速开始](docs/getting-started.md#command-line-tools)。
 
 ```powershell
+dotnet wivaryn dev
+dotnet wivaryn build
 ```
 
+`dev` 调用 `dotnet watch run`；`build` 调用 `dotnet publish -c Release`，并默认使用模板项目配置的当前平台 RID，生成 NativeAOT 单文件。可显式传入 `-r` 选择目标 RID 和 `-o` 指定输出目录。macOS 上，`build` 会自动将发布结果打包为 `.app`，并从 `wivaryn.json` 的 `macIcon`（或 `icon`）生成 Finder 图标；默认模板已配置好示例图标。部署到 Test、UAT 或 Prod 环境时使用 `build`。新模板的 Debug 构建默认启用开发者工具，Release 默认关闭；需要时可用 `dotnet wivaryn build -devtools` 显式启用。该 macOS 构建包含使用 WebKit 私有 API 的快捷键 helper，不适用于 Mac App Store。工具需要 .NET 8 运行时以及与项目匹配的 .NET SDK。
 
 跨平台原生消息框由 `NativeMessageBox` 提供。浏览器后端无法初始化时，框架会自动显示错误提示；Linux 桌面提示依赖 `zenity` 或 `kdialog`，无可用图形提示工具时错误会写入标准错误输出。
 
