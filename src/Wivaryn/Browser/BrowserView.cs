@@ -115,11 +115,7 @@ public sealed unsafe partial class BrowserView : IDisposable
                 VerifyWindowSupport();
                 Check(NativeMethods.WindowSetChrome(_native, 1));
             }
-            string? iconPath = OperatingSystem.IsWindows()
-                ? options.WindowsIconPath ?? options.IconPath
-                : OperatingSystem.IsLinux()
-                    ? options.LinuxIconPath ?? options.IconPath
-                    : options.MacIconPath ?? options.IconPath;
+            string? iconPath = options.GetPlatformIconPath();
             if (iconPath is not null)
             {
                 if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
