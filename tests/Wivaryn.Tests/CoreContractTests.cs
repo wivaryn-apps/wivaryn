@@ -6,6 +6,43 @@ namespace Wivaryn.Tests;
 public sealed class CoreContractTests
 {
     [Fact]
+    public void EmbeddedOptionsReusePlatformIconAndAllowExternalOverrides()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            VerifyEmbeddedOptions(directory);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    private static void VerifyEmbeddedOptions(DirectoryInfo directory)
+    {
+        BrowserOptions Load() => BrowserOptions.Load("wivaryn.json", directory.FullName, typeof(CoreContractTests).Assembly);
+        string name = OperatingSystem.IsWindows() ? "app-icon.ico" : "app-icon.png";
+        string cached = Assert.IsType<string>(Load().GetPlatformIconPath());
+        using var icon = typeof(CoreContractTests).Assembly.GetManifestResourceStream("Wivaryn.Icon." + name)!;
+        using var expected = new MemoryStream();
+        icon.CopyTo(expected);
+        Assert.Equal(expected.ToArray(), File.ReadAllBytes(cached));
+        Assert.Equal(cached, Load().GetPlatformIconPath());
+        Assert.Empty(directory.GetFiles());
+
+        string external = Path.Combine(directory.FullName, name);
+        File.WriteAllBytes(external, expected.ToArray());
+        Assert.Equal(external, Load().GetPlatformIconPath());
+        string config = Path.Combine(directory.FullName, "wivaryn.json");
+        File.WriteAllText(config, """{"title":"External","userDataDirectory":"data"}""");
+        Assert.Equal("External", Load().Title);
+        Assert.Equal(Path.Combine(directory.FullName, "data"), Load().UserDataDirectory);
+        File.WriteAllText(config, "{");
+        Assert.Throws<InvalidDataException>(() => Load());
+    }
+
+    [Fact]
     public void BrowserOptionsCanBeLoadedFromJson()
     {
         string path = Path.Combine(Path.GetTempPath(), $"wivaryn-{Guid.NewGuid():N}.json");
