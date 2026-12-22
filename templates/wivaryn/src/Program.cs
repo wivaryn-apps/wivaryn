@@ -29,8 +29,6 @@ internal static class Program
 #endif
 //+:cnd:noEmit
             using var browser = new BrowserView(options);
-            if (!browser.SupportsWindowVisibility)
-                throw new InvalidOperationException("The native bridge does not support window visibility. Update the Wivaryn package.");
             TrayIcon? CreateTray()
             {
                 try
@@ -38,8 +36,7 @@ internal static class Program
                     return new TrayIcon(new TrayOptions
                     {
                         ToolTip = "Wivaryn",
-                        IconPath = Path.Combine(AppContext.BaseDirectory,
-                            OperatingSystem.IsWindows() ? "app-icon.ico" : "app-icon.png"),
+                        IconPath = options.GetPlatformIconPath(),
                         IsTemplateIcon = false
                     });
                 }
