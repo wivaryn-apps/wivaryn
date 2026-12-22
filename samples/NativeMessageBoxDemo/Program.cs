@@ -9,8 +9,6 @@ internal static class Program
         {
             BrowserOptions options = BrowserOptions.Load();
             using var browser = new BrowserView(options);
-            if (!browser.SupportsWindowVisibility)
-                throw new InvalidOperationException("显示窗体需要支持窗口显示的原生桥接库，请重新构建原生桥接库。");
             using var tray = new TrayIcon(new TrayOptions
             {
                 ToolTip = "Wivaryn 原生消息框示例",
