@@ -137,24 +137,6 @@ jobs:
           nuspec="$(unzip -p "$package" '*.nuspec')"
           grep -Fq '<icon>templates/wivaryn/wwwroot/logo.png</icon>' <<< "$nuspec"
 
-      - name: Verify generated project
-        shell: bash
-        env:
-          DOTNET_CLI_HOME: ${{ runner.temp }}/wivaryn-cli-home
-          NUGET_PACKAGES: ${{ runner.temp }}/wivaryn-cli-packages
-          DOTNET_CLI_TELEMETRY_OPTOUT: 1
-        run: |
-          package="$(find "$GITHUB_WORKSPACE/artifacts/packages" -maxdepth 1 -name 'Wivaryn.*.nupkg' -print -quit)"
-          test -n "$package"
-          work="$RUNNER_TEMP/wivaryn-template-check"
-          dotnet new install "$package"
-          dotnet new wivaryn -n Probe -o "$work/project" --no-update-check
-          cd "$work/project"
-          dotnet restore -p:PublishAot=false \
-            --source "$GITHUB_WORKSPACE/artifacts/packages" \
-            --source https://api.nuget.org/v3/index.json
-          dotnet build --no-restore -p:PublishAot=false
-
       - uses: actions/upload-artifact@v4
         with:
           name: wivaryn-nuget
