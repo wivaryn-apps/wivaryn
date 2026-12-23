@@ -43,7 +43,7 @@ $systemPath = @(
     (Join-Path $env:SystemRoot 'System32\Wbem')
     (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0')
 ) -join ';'
-$command = "set `"PATH=$systemPath`" && call `"$vcvars`" $target >nul && `"$cmake`" -S `"$source`" -B `"$build`" -G `"NMake Makefiles`" -DCMAKE_BUILD_TYPE=Release -DWEBVIEW2_SDK_DIR=`"$sdkDirectory`" -DWB_OUTPUT_DIR=`"$output`" && `"$cmake`" --build `"$build`""
+$command = "set `"PATH=$systemPath`" && call `"$vcvars`" $target >nul && `"$cmake`" -S `"$source`" -B `"$build`" -G `"NMake Makefiles`" -DCMAKE_BUILD_TYPE=Release -DWB_TARGET_ARCHITECTURE=$Architecture -DWEBVIEW2_SDK_DIR=`"$sdkDirectory`" -DWB_OUTPUT_DIR=`"$output`" && `"$cmake`" --build `"$build`""
 & $env:ComSpec /d /c $command
 if ($LASTEXITCODE -ne 0) { throw "Native build failed for win-$Architecture." }
 Write-Output "Native ABI 4 bridge built: $output"
