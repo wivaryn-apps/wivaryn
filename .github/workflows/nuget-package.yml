@@ -17,6 +17,11 @@ jobs:
           - runner: windows-latest
             platform: windows
             rid: win-x64
+            arch: x64
+          - runner: windows-latest
+            platform: windows
+            rid: win-arm64
+            arch: arm64
           - runner: ubuntu-24.04
             platform: linux
             rid: linux-x64
@@ -56,7 +61,7 @@ jobs:
       - name: Build Windows native bridge
         if: matrix.platform == 'windows'
         shell: pwsh
-        run: .\scripts\build-native.ps1 -Architecture x64
+        run: .\scripts\build-native.ps1 -Architecture ${{ matrix.arch }}
 
       - name: Build macOS native bridge
         if: matrix.platform == 'macos'
@@ -119,6 +124,7 @@ jobs:
           grep -Fxq 'lib/net8.0/Wivaryn.dll' <<< "$entries"
           grep -Fxq 'buildTransitive/Wivaryn.targets' <<< "$entries"
           grep -Fxq 'runtimes/win-x64/native/wivaryn_native.dll' <<< "$entries"
+          grep -Fxq 'runtimes/win-arm64/native/wivaryn_native.dll' <<< "$entries"
           grep -Fxq 'runtimes/linux-x64/native/libwivaryn_native.so' <<< "$entries"
           grep -Fxq 'runtimes/linux-arm64/native/libwivaryn_native.so' <<< "$entries"
           grep -Fxq 'runtimes/osx-x64/native/libwivaryn_native.dylib' <<< "$entries"
