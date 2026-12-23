@@ -11,6 +11,12 @@
     { "modifiers": [ { "copyOnly": [ "NativeAot.targets" ] } ] }
   ],
   "symbols": {
+    "linuxAppGuid": {
+      "type": "generated",
+      "generator": "guid",
+      "replaces": "8e117d92c53c4dbb9fb48730339167a2",
+      "parameters": { "format": "N" }
+    },
     "framework": {
       "type": "parameter",
       "datatype": "choice",
