@@ -40,7 +40,7 @@ public sealed class BrowserOptions
     [JsonPropertyName("browserCacheName")]
     public string? BrowserCacheName { get; set; }
 
-    /// <summary>Linux standalone application ID matching an installed .desktop filename, without its extension.</summary>
+    /// <summary>Linux standalone application ID matching an installed .desktop filename, without its extension. Ignored on other platforms.</summary>
     [JsonPropertyName("linuxApplicationId")]
     public string? LinuxApplicationId { get; set; }
 
@@ -263,6 +263,27 @@ public sealed class BrowserOptions
             normalized = normalized.Replace("--", "-", StringComparison.Ordinal);
         normalized = normalized.Trim('-');
         return "com.wivaryn." + (normalized.Length == 0 ? "application" : normalized);
+    }
+
+    internal string? GetLinuxWindowId(bool embedded)
+    {
+        if (!OperatingSystem.IsLinux())
+            return null;
+        if (embedded && LinuxApplicationId is not null)
+            throw new PlatformNotSupportedException("A Linux application ID requires a standalone Linux window.");
+        if (embedded)
+            return null;
+        return ResolveLinuxWindowId();
+    }
+
+    internal string? ResolveLinuxWindowId()
+    {
+        if (LinuxApplicationId is not null)
+            return LinuxApplicationId;
+        // Older templates configure the icon but have no desktop ID. Use the same fallback as the CLI.
+        return (LinuxIconPath ?? IconPath) is not null && ApplicationIdentifier.Length <= 255 &&
+            ApplicationIdentifier.Split('.').All(part => part.Length > 0 && char.IsAsciiLetter(part[0]))
+            ? ApplicationIdentifier : null;
     }
 
     private static bool IsValidApplicationIdentifier(string value) =>

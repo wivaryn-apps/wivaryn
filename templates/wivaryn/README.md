@@ -56,6 +56,8 @@ dotnet wivaryn build -o ./publish
 
 Windows 目标机必须安装 Microsoft Edge WebView2 Runtime；macOS 使用系统自带的 WKWebView，无需额外安装；Linux 运行前需要安装 WebKitGTK 4.1。详情见[部署文档](https://wivaryn-apps.github.io/wivaryn/deployment/)。
 
+在本机 Linux 桌面上，`dotnet wivaryn dev` 和 `dotnet wivaryn build` 会自动注册应用菜单和程序坞图标。部署到其他机器或移动程序后，如需注册图标，请在 `build` 生成的 `wivaryn-linux-desktop` 目录中运行 `sh install-linux.sh /应用的绝对路径/可执行文件名`。
+
 模板的 Debug 构建默认启用开发者工具，包括 Visual Studio F5 和默认的 `dotnet run`；Release 默认关闭，需要时可用 `dotnet wivaryn build -devtools` 显式开启。Windows 可按 F12 或 Ctrl+Shift+I，Linux 可按 Ctrl+Shift+I。macOS 13.3 或更高版本可通过 Safari 的“开发”菜单检查应用 WebView；使用 `dotnet wivaryn dev` 或 `dotnet wivaryn build -devtools` 时也可按 Command+Option+I。快捷键使用 CLI 自带的 WebKit 私有 API，因此启用该选项的 macOS 构建不适用于 Mac App Store；普通 Release 不含该开发库。更多信息见 [Wivaryn 文档](https://wivaryn-apps.github.io/wivaryn/browser/#developer-tools)。
 
 

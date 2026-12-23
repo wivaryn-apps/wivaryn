@@ -63,8 +63,7 @@ public sealed unsafe partial class BrowserView : IDisposable
         if (OperatingSystem.IsMacOS() && options.HasCustomUserDataDirectory)
             throw new PlatformNotSupportedException(
                 "WKWebView manages its persistent data directory; use the application identifier to isolate macOS browser data.");
-        if (options.LinuxApplicationId is not null && (embedded || !OperatingSystem.IsLinux()))
-            throw new PlatformNotSupportedException("A Linux application ID requires a standalone Linux window.");
+        string? linuxId = options.GetLinuxWindowId(embedded);
         if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS() && !OperatingSystem.IsLinux())
             throw new PlatformNotSupportedException("Only Windows, macOS and Linux are supported.");
         if (OperatingSystem.IsWindows() && Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
@@ -88,16 +87,20 @@ public sealed unsafe partial class BrowserView : IDisposable
         bool centerOnCursorScreen = OperatingSystem.IsWindows() && !embedded;
         if (centerOnCursorScreen && (NativeMethods.Features() & 4) == 0)
             throw new PlatformNotSupportedException("Startup centering requires an updated native bridge. Rebuild the native library.");
-        if (options.LinuxApplicationId is not null && (NativeMethods.Features() & 32) == 0)
-            throw new PlatformNotSupportedException("Linux desktop integration requires an updated native bridge. Rebuild the native library.");
+        if (linuxId is not null && (NativeMethods.Features() & 32) == 0)
+        {
+            if (options.LinuxApplicationId is not null)
+                throw new PlatformNotSupportedException("Linux desktop integration requires an updated native bridge. Rebuild the native library.");
+            linuxId = null;
+        }
         string userDataDirectory = Path.GetFullPath(options.UserDataDirectory);
         if (!OperatingSystem.IsMacOS())
             Directory.CreateDirectory(userDataDirectory);
         _context = GCHandle.Alloc(_callbacks);
         try
         {
-            _native = options.LinuxApplicationId is not null
-                ? NativeMethods.CreateLinuxDesktop(options.LinuxApplicationId, options.Title, options.Width, options.Height,
+            _native = linuxId is not null
+                ? NativeMethods.CreateLinuxDesktop(linuxId, options.Title, options.Width, options.Height,
                     enableDeveloperTools ? 1 : 0, options.EnableDefaultContextMenu ? 1 : 0,
                     userDataDirectory, &OnNativeEvent, GCHandle.ToIntPtr(_context))
                 : centerOnCursorScreen

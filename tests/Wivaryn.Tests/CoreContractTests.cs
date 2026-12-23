@@ -5,6 +5,32 @@ namespace Wivaryn.Tests;
 
 public sealed class CoreContractTests
 {
+    [Theory]
+    [InlineData("webshellapp", "com.wivaryn.webshellapp")]
+    [InlineData("My.App-Test", "com.wivaryn.my-app-test")]
+    [InlineData("123", null)]
+    public void LegacyLinuxIconUsesMatchingDesktopId(string name, string? expected)
+    {
+        var options = new BrowserOptions { ApplicationIdentifier = BrowserOptions.GetDefaultApplicationIdentifier(name) };
+        Assert.Null(options.ResolveLinuxWindowId());
+        options.IconPath = "app-icon.png";
+        Assert.Equal(expected, options.ResolveLinuxWindowId());
+        options.LinuxApplicationId = "org.example.App";
+        Assert.Equal("org.example.App", options.ResolveLinuxWindowId());
+    }
+
+    [Fact]
+    public void LinuxDesktopIdOnlyAppliesToStandaloneLinuxWindows()
+    {
+        var options = new BrowserOptions { LinuxApplicationId = "org.example.App" };
+        Assert.Equal(OperatingSystem.IsLinux() ? "org.example.App" : null, options.GetLinuxWindowId(embedded: false));
+        if (OperatingSystem.IsLinux())
+            Assert.Throws<PlatformNotSupportedException>(() => options.GetLinuxWindowId(embedded: true));
+        else
+            Assert.Null(options.GetLinuxWindowId(embedded: true));
+        Assert.Equal("org.example.App", options.LinuxApplicationId);
+    }
+
     [Fact]
     public void EmbeddedOptionsReusePlatformIconAndAllowExternalOverrides()
     {

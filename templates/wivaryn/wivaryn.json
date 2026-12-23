@@ -7,6 +7,7 @@
   "enableDefaultContextMenu": true,
   "openExternalLinksInBrowser": true,
   "useCustomTitleBar": false,
+  "linuxApplicationId": "io.github.wivaryn.app.a8e117d92c53c4dbb9fb48730339167a2",
   "icon": "app-icon.png",
   "winIcon": "app-icon.ico"
 }
