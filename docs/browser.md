@@ -118,6 +118,16 @@ browser.Navigate(new Uri(pagePath).AbsoluteUri);
 
 该目录必须是绝对路径。macOS 上若页面本身位于该目录之外（例如写入临时目录的页面），读取范围会放宽到两者的共同父目录。新项目模板以此方式让嵌入的 `index.html` 引用发布到可执行文件旁的 `assets/` 资源。
 
+新项目模板中，将视频或其他需要从磁盘读取的文件放入 `wwwroot/assets/`。构建和发布会保留目录结构：资源会复制到可执行文件旁的 `assets/` 目录。模板会将可执行文件所在目录设为页面相对 URL 的基准，因此在 `wwwroot/index.html` 中用相对路径引用即可，不要写开发机上的绝对路径。例如，`wwwroot/assets/video.mp4` 会复制为可执行文件旁的 `assets/video.mp4`，页面中这样引用：
+
+```html
+<video src="assets/video.mp4" controls></video>
+<img src="assets/image.png" alt="">
+<audio src="assets/audio.mp3" controls></audio>
+```
+
+其他类型文件也可用相同的相对路径按需引用。
+
 ## JavaScript 与 C# 双向通信
 
 前端可以通过 `window.external.sendMessage` 向 .NET 发送字符串。C# 通过 `MessageReceived` 接收；发送回网页时，C# 调用 `SendMessage`，网页通过 `message` 事件接收。
