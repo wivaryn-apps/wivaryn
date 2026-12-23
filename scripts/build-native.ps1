@@ -36,7 +36,14 @@ $target = switch ($Architecture) { 'arm64' { 'x64_arm64' } 'x86' { 'x64_x86' } d
 $build = Join-Path $root "artifacts\build\nmake-win-$Architecture"
 $output = Join-Path $root "artifacts\native\win-$Architecture"
 $source = Join-Path $root 'native'
-$command = "call `"$vcvars`" $target >nul && `"$cmake`" -S `"$source`" -B `"$build`" -G `"NMake Makefiles`" -DCMAKE_BUILD_TYPE=Release -DWEBVIEW2_SDK_DIR=`"$sdkDirectory`" -DWB_OUTPUT_DIR=`"$output`" && `"$cmake`" --build `"$build`""
+# Limit the child process PATH before vcvars expands it to avoid cmd.exe's line length limit.
+$systemPath = @(
+    (Join-Path $env:SystemRoot 'System32')
+    $env:SystemRoot
+    (Join-Path $env:SystemRoot 'System32\Wbem')
+    (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0')
+) -join ';'
+$command = "set `"PATH=$systemPath`" && call `"$vcvars`" $target >nul && `"$cmake`" -S `"$source`" -B `"$build`" -G `"NMake Makefiles`" -DCMAKE_BUILD_TYPE=Release -DWEBVIEW2_SDK_DIR=`"$sdkDirectory`" -DWB_OUTPUT_DIR=`"$output`" && `"$cmake`" --build `"$build`""
 & $env:ComSpec /d /c $command
 if ($LASTEXITCODE -ne 0) { throw "Native build failed for win-$Architecture." }
 Write-Output "Native ABI 4 bridge built: $output"
