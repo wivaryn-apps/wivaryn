@@ -25,6 +25,10 @@
 
 ## 安装模板
 
+先运行 `dotnet --version` 检查 SDK 版本。如果命令不可用或没有可用的 SDK，请从 [.NET 下载页面](https://dotnet.microsoft.com/download/dotnet)安装 .NET SDK 8、9、10 或 11，选择不低于项目目标框架的版本，然后重新打开终端检查。模板默认目标框架为 .NET 8。
+
+**开发和构建需要 SDK**：仅安装 Runtime 无法安装模板或构建项目；SDK 已包含对应版本的 Runtime。只运行应用时，通常只需兼容的 Runtime；NativeAOT 发布的应用通常无需另装 .NET Runtime，但仍需满足系统 WebView 等平台依赖。安装问题请参阅[安装与排障](docs/getting-started.md#install-dotnet-sdk)。
+
 根据 `dotnet --version` 显示的 SDK 版本，选择以下命令安装最新模板（包含预览版）：
 
 ```bash
@@ -55,7 +59,7 @@ dotnet add package Wivaryn --prerelease
 
 该命令会将选中的版本写入项目文件；后续更新需要重新运行命令。
 
-模板默认目标框架为 .NET 8。在 Windows、Linux 和 macOS 上，都可以用 `--framework` 选择 .NET 9、10 或 11；请先安装相应版本的 .NET SDK：
+模板默认目标框架为 .NET 8。在 Windows、Linux 和 macOS 上，都可以用 `--framework` 选择 .NET 9、10 或 11；请先安装不低于目标框架版本的 .NET SDK：
 
 ```sh
 dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net9.0
