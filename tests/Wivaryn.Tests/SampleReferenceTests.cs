@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security;
 using System.Text.Json;
 using Xunit;
 
@@ -6,6 +7,85 @@ namespace Wivaryn.Tests;
 
 public sealed class SampleReferenceTests
 {
+    [Theory]
+    [InlineData(false, "255", false, true)]
+    [InlineData(true, "255", false, true)]
+    [InlineData(false, "0", false, false)]
+    [InlineData(false, "255", true, false)]
+    public void WindowsNativeToolchainRetryPreservesExistingConfiguration(
+        bool modernCompiler, string discoveryExitCode, bool useEnvironmentalTools, bool expectRetry)
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        string directory = Path.Combine(Path.GetTempPath(), $"wivaryn-toolchain-test-{Guid.NewGuid():N}");
+        string buildDirectory = Path.Combine(directory, "build");
+        Directory.CreateDirectory(buildDirectory);
+        try
+        {
+            string helper = Path.Combine(buildDirectory, "findvcvarsall.bat");
+            File.WriteAllText(helper, """
+                @echo off
+                echo %PATH% | findstr /C:WivarynLongPathSentinel >nul && exit /b 19
+                echo C:\WivarynFakeToolchain\#
+                echo C:\WivarynFakeLibraries
+                """);
+            string buildTasks = Path.Combine(directory, "tools", "netstandard", "ILCompiler.Build.Tasks.dll");
+            string targets = Path.Combine(RepositoryRoot(), "src", "Wivaryn", "buildTransitive", "Wivaryn.targets");
+            string project = Path.Combine(directory, "probe.proj");
+            string command = modernCompiler ? $"&quot;{SecurityElement.Escape(helper)}&quot; x64" : "";
+            File.WriteAllText(project, $"""
+                <Project>
+                  <PropertyGroup>
+                    <PublishAot>true</PublishAot>
+                    <_targetOS>win</_targetOS>
+                    <_targetArchitecture>x64</_targetArchitecture>
+                    <IlcBuildTasksPath>{SecurityElement.Escape(buildTasks)}</IlcBuildTasksPath>
+                    <IlcUseEnvironmentalTools>{useEnvironmentalTools.ToString().ToLowerInvariant()}</IlcUseEnvironmentalTools>
+                    <_FindVCVarsallCommand>{command}</_FindVCVarsallCommand>
+                    <CppLinker>original-link</CppLinker>
+                  </PropertyGroup>
+                  <Import Project="{SecurityElement.Escape(targets)}" />
+                  <Target Name="SetupOSSpecificProps">
+                    <PropertyGroup><_VCVarsAllFound>{discoveryExitCode}</_VCVarsAllFound></PropertyGroup>
+                  </Target>
+                </Project>
+                """);
+
+            var startInfo = new ProcessStartInfo("dotnet")
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            foreach (string argument in new[]
+            {
+                "msbuild", project, "-nologo", "-v:quiet", "-nodeReuse:false",
+                "-target:SetupOSSpecificProps",
+                "-getProperty:CppLinker", "-getItem:AdditionalNativeLibraryDirectories"
+            })
+                startInfo.ArgumentList.Add(argument);
+            startInfo.Environment["PATH"] += @";C:\WivarynLongPathSentinel";
+            using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Failed to start dotnet.");
+            string output = process.StandardOutput.ReadToEnd();
+            string error = process.StandardError.ReadToEnd();
+            process.WaitForExit();
+            Assert.True(process.ExitCode == 0, error + output);
+            using var result = JsonDocument.Parse(output);
+            string? linker = result.RootElement.GetProperty("Properties").GetProperty("CppLinker").GetString();
+            Assert.Equal(expectRetry ? @"C:\WivarynFakeToolchain\link.exe" : "original-link", linker);
+            var libraries = result.RootElement.GetProperty("Items").GetProperty("AdditionalNativeLibraryDirectories").EnumerateArray();
+            if (expectRetry)
+                Assert.Equal(@"C:\WivarynFakeLibraries", Assert.Single(libraries).GetProperty("Identity").GetString());
+            else
+                Assert.Empty(libraries);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData("samples", "TrayDemo", true, false)]
     [InlineData("samples", "NativeMessageBoxDemo", true, false)]
