@@ -1,4 +1,35 @@
 <Project>
+  <!-- NativeAOT reports exit code 1 itself; other failures can leave its linker set to "link". -->
+  <Target Name="WivarynRetryWindowsNativeToolchainDiscovery" AfterTargets="SetupOSSpecificProps"
+          Condition="$([MSBuild]::IsOSPlatform('Windows')) And '$(PublishAot)' == 'true' And '$(_targetOS)' == 'win' And '$(IlcUseEnvironmentalTools)' != 'true' And '$(_VCVarsAllFound)' != '' And '$(_VCVarsAllFound)' != '0' And '$(_VCVarsAllFound)' != '1'">
+    <PropertyGroup>
+      <_WivarynFindVcVarsAll>$([System.IO.Path]::GetDirectoryName('$(IlcBuildTasksPath)'))\..\..\build\findvcvarsall.bat</_WivarynFindVcVarsAll>
+    </PropertyGroup>
+    <Error Condition="'$(_FindVCVarsallCommand)' == '' And !Exists('$(_WivarynFindVcVarsAll)')"
+           Text="NativeAOT could not locate the Windows C++ toolchain (exit code $(_VCVarsAllFound)). Check the Visual Studio C++ workload and PATH." />
+    <Message Importance="High" Text="Retrying NativeAOT C++ toolchain discovery with a shortened PATH." />
+    <Exec Command="&quot;$(_WivarynFindVcVarsAll)&quot; $(_targetArchitecture)"
+          Condition="'$(_FindVCVarsallCommand)' == ''"
+          EnvironmentVariables="PATH=$(SystemRoot)\System32%3B$(SystemRoot)%3B$(SystemRoot)\System32\Wbem%3B$(SystemRoot)\System32\WindowsPowerShell\v1.0"
+          ConsoleToMSBuild="true" StandardOutputImportance="Low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_WivarynVcVarsOutput" />
+    </Exec>
+    <Exec Command="$(_FindVCVarsallCommand)" Condition="'$(_FindVCVarsallCommand)' != ''"
+          EnvironmentVariables="PATH=$(SystemRoot)\System32%3B$(SystemRoot)%3B$(SystemRoot)\System32\Wbem%3B$(SystemRoot)\System32\WindowsPowerShell\v1.0"
+          ConsoleToMSBuild="true" StandardOutputImportance="Low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_WivarynVcVarsOutput" />
+    </Exec>
+    <ItemGroup>
+      <AdditionalNativeLibraryDirectories Include="$(_WivarynVcVarsOutput.Split(`#`)[1].Split(';'))" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_WivarynCppToolsDirectory>$(_WivarynVcVarsOutput.Split(`#`)[0])</_WivarynCppToolsDirectory>
+      <CppCompiler>$(_WivarynCppToolsDirectory)cl.exe</CppCompiler>
+      <CppLinker>$(_WivarynCppToolsDirectory)link.exe</CppLinker>
+      <CppLibCreator>$(_WivarynCppToolsDirectory)lib.exe</CppLibCreator>
+    </PropertyGroup>
+  </Target>
+
   <ItemGroup Condition="'$(WivarynEnableDeveloperTools)' == 'true'">
     <RuntimeHostConfigurationOption Include="Wivaryn.EnableDeveloperTools" Value="true" />
   </ItemGroup>
