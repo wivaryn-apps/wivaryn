@@ -24,6 +24,15 @@ Wivaryn 使用系统 WebView，将 HTML、CSS 和 JavaScript 带入原生桌面�
 </div>
 </div>
 
+## 认识 Wivaryn
+
+通过这段短片了解 Wivaryn 的跨平台、双向通信和原生发布能力。
+
+<video class="home-video" controls preload="none" playsinline poster="images/wivaryn-prism-poster.jpg" aria-label="Wivaryn 介绍视频">
+  <source src="videos/wivaryn-prism.mp4" type="video/mp4">
+  您的浏览器不支持视频播放。<a href="videos/wivaryn-prism.mp4">下载视频</a>
+</video>
+
 ## 按目标查阅
 
 <div class="grid cards" markdown>
