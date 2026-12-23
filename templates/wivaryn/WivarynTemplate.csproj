@@ -15,12 +15,13 @@
   <Import Project="NativeAot.targets" />
   <ItemGroup>
     <PackageReference Include="Wivaryn" Version="$(WivarynSamplePackageVersion)" />
-    <EmbeddedResource Include="wwwroot\index.html" LogicalName="WivarynTemplate.IndexHtml" />
-    <EmbeddedResource Include="wwwroot\logo.png" LogicalName="WivarynTemplate.Logo" />
+    <EmbeddedResource Include="wwwroot\**\*" Exclude="wwwroot\assets\**\*" />
+    <EmbeddedResource Update="wwwroot\index.html" LogicalName="WivarynTemplate.IndexHtml" />
+    <EmbeddedResource Update="wwwroot\logo.png" LogicalName="WivarynTemplate.Logo" />
     <EmbeddedResource Include="wivaryn.json" LogicalName="Wivaryn.Config" />
-    <EmbeddedResource Include="wwwroot\app-icon.ico" LogicalName="Wivaryn.Icon.app-icon.ico" />
-    <EmbeddedResource Include="wwwroot\app-icon.png" LogicalName="Wivaryn.Icon.app-icon.png" />
-    <None Include="wwwroot\assets\**\*" Link="assets\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Update="wwwroot\app-icon.ico" LogicalName="Wivaryn.Icon.app-icon.ico" />
+    <EmbeddedResource Update="wwwroot\app-icon.png" LogicalName="Wivaryn.Icon.app-icon.png" />
+    <None Include="wwwroot\assets\**\*" Exclude="wwwroot\assets\README.md" Link="assets\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
     <None Include="wwwroot\logo.png" Link="logo.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
