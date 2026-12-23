@@ -6,10 +6,27 @@
 
 需要安装：
 
-- .NET SDK 8、9、10 或 11（根据项目目标框架选择）。
+- .NET SDK 8、9、10 或 11（选择不低于项目目标框架的版本）。
 - Windows：需要 Microsoft Edge WebView2 Runtime。大多数 Windows 10/11 设备已安装；如果目标机没有，请从 [微软 WebView2 下载页](https://developer.microsoft.com/microsoft-edge/webview2/)下载并安装。
 - Linux：WebKitGTK 4.1；使用系统托盘时还需要 AppIndicator 运行时。
 - macOS：系统自带 WKWebView。
+
+### 安装 .NET SDK {#install-dotnet-sdk}
+
+先检查 SDK 版本：
+
+```sh
+dotnet --version
+dotnet --list-sdks
+```
+
+如果命令不可用或没有可用的 SDK，请从 [.NET 下载页面](https://dotnet.microsoft.com/download/dotnet)安装适合操作系统和架构的 **SDK** 8、9、10 或 11，然后重新打开终端检查。SDK 版本不能低于项目目标框架；模板默认目标框架是 .NET 8。
+
+**开发和构建需要 SDK**：仅安装 Runtime 无法安装模板或构建项目；SDK 已包含对应版本的 Runtime。只运行应用时，通常只需兼容的 Runtime；默认模板允许使用更高主版本的运行时。NativeAOT 发布的应用通常无需另装 .NET Runtime，但仍需满足系统 WebView 等平台依赖。
+
+如果提示找不到 `dotnet`，请检查安装是否完成以及 `PATH` 是否包含 .NET 安装目录。如果已安装 SDK 但 `dotnet --version` 仍报错，请查看当前目录或其上级目录是否有 `global.json` 限制 SDK 版本。运行本仓库示例时，根目录的 `global.json` 要求 10.0.400 或更高的 10.0 正式版 SDK。
+
+也可以使用微软的跨平台工具 [dotnetup](https://learn.microsoft.com/dotnet/core/tools/dotnetup/getting-started)安装和管理 SDK；该工具目前处于公开预览。请按官方说明安装 `dotnetup` 并运行 `dotnetup init`，选择需要的 SDK 版本。Windows 默认的 `everywhere` 模式会修改系统 `PATH` 并可能影响已有 .NET 安装；如需避免这些影响，可在自定义设置中选择 `shell` 模式。完成设置后重新打开终端验证。
 
 Windows 上创建 WebView 的线程必须是 STA 线程；模板已在 `Main` 上标记 `[STAThread]`。如果手动创建入口点，也要保留此特性。
 
@@ -35,7 +52,7 @@ dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp
 
 `-n` 用于指定生成的项目名称，`-o` 用于指定输出目录；请将 `MyWivarynApp` 替换为自己的项目名称。
 
-默认目标框架为 .NET 8。在 Windows、Linux 和 macOS 上，都可以用 `--framework` 选择其他受支持框架；请确认已安装相应 SDK：
+默认目标框架为 .NET 8。在 Windows、Linux 和 macOS 上，都可以用 `--framework` 选择其他受支持框架；请确认已安装不低于目标框架版本的 SDK：
 
 ```sh
 dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net9.0
