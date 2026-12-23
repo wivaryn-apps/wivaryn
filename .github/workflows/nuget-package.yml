@@ -142,7 +142,7 @@ jobs:
           test -n "$package"
           work="$RUNNER_TEMP/wivaryn-template-check"
           dotnet new install "$package"
-          dotnet new wivaryn -n Probe -o "$work/project" --no-update-check --skip-actions
+          dotnet new wivaryn -n Probe -o "$work/project" --no-update-check
           cd "$work/project"
           dotnet restore -p:PublishAot=false \
             --source "$GITHUB_WORKSPACE/artifacts/packages" \
