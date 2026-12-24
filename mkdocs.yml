@@ -9,8 +9,8 @@ site_dir: site
 theme:
   name: material
   language: zh
-  logo: images/logo.png
-  favicon: images/logo.png
+  logo: images/app-icon.png
+  favicon: images/app-icon.png
   icon:
     repo: fontawesome/brands/github
   font: false
