@@ -2,7 +2,7 @@
 
 `BrowserView` 是 Wivaryn 的主要类型。默认构造会创建一个独立原生窗口，并在其中承载操作系统提供的 WebView。
 
-## 创建窗口并导航
+## 创建窗口并加载在线网页
 
 ```csharp
 using Wivaryn;
@@ -21,13 +21,14 @@ internal static class Program
             EnableDefaultContextMenu = false
         });
 
+        // Navigate 接受绝对 URL，并在 WebView 中加载在线网页。
         browser.Navigate("https://example.com");
         browser.Run();
     }
 }
 ```
 
-Windows 程序入口需要 `[STAThread]`。`Run()` 在创建 `BrowserView` 的线程上运行事件循环，直到窗口关闭。使用 `using` 可确保窗口和相关原生资源得到释放。
+Windows 程序入口需要 `[STAThread]`。`Navigate` 会在当前 WebView 中打开指定的在线网页，因此运行时需要网络连接。`Run()` 在创建 `BrowserView` 的线程上运行事件循环，直到窗口关闭。使用 `using` 可确保窗口和相关原生资源得到释放。
 
 ### `BrowserOptions` 常用选项
 
