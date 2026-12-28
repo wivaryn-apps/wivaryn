@@ -97,7 +97,11 @@ dotnet wivaryn dev
 dotnet wivaryn build
 ```
 
-`dev` 调用 `dotnet watch run`；`build` 调用 `dotnet publish -c Release`，默认使用模板配置的当前平台 RID，生成 NativeAOT 单文件。可传入 `-r` 指定目标 RID、`-o` 指定输出目录。macOS 上，`build` 会自动将发布结果打包为 `<输出目录>/<项目名>.app`，并根据 `wivaryn.json` 的 `macIcon`（或 `icon`）生成 Finder 图标；默认输出目录为项目下的 `publish`，默认模板已配置示例图标。Test、UAT、Prod 部署都使用 `build`。新模板的 Debug 构建默认启用开发者工具，Release 默认关闭；需要时可用 `dotnet wivaryn build -devtools` 显式启用。启用该选项的 macOS 构建包含 WebKit 私有 API helper，不适用于 Mac App Store。
+`dev` 调用 `dotnet watch run`；`build` 调用 `dotnet publish -c Release`，默认使用模板配置的当前平台 RID，生成 NativeAOT 单文件。可传入 `-r` 指定目标 RID、`-o` 指定输出目录。macOS 上，`build` 会自动将发布结果打包为 `<输出目录>/<项目名>.app`，并根据 `wivaryn.json` 的 `macIcon`（或 `icon`）生成 Finder 图标；默认模板已配置示例图标。
+
+Linux x64 / ARM64 上，默认模板会同时生成 ELF 和 AppImage。CLI 按架构自动还原 NuGet 工具包，无需手动安装 `appimagetool`。可用 `--format elf` 或 `--format appimage` 只发布一种格式。详见 [Linux 发布：ELF 和 AppImage](deployment.md#linux-publish)。
+
+Test、UAT、Prod 部署都使用 `build`。新模板的 Debug 构建默认启用开发者工具，Release 默认关闭；需要时可用 `dotnet wivaryn build -devtools` 显式启用。启用该选项的 macOS 构建包含 WebKit 私有 API helper，不适用于 Mac App Store。
 
 如果创建项目时未安装 CLI，可在项目目录手动安装；已安装时可按需更新：
 
