@@ -115,7 +115,7 @@ dotnet tool update Wivaryn.Cli --local --version <版本号>
 
 检出已有项目后，可运行 `dotnet tool restore` 恢复项目指定的 CLI 版本。
 
-维护者发布 Wivaryn 包前，应在仓库的 [Directory.Build.props](../Directory.Build.props) 中设置已发布、兼容的 `WivarynCliVersion`。打包时该版本写入模板的工具清单；发布工作流会验证模板能恢复并启动该 CLI。
+维护者发布 Wivaryn 包前，应在仓库的 [Directory.Build.props](https://github.com/wivaryn-apps/wivaryn/blob/main/Directory.Build.props) 中设置已发布、兼容的 `WivarynCliVersion`。打包时该版本写入模板的工具清单；发布工作流会验证模板能恢复并启动该 CLI。
 
 ## 3. 运行仓库示例和模板项目
 
