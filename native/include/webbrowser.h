@@ -39,6 +39,7 @@ WB_EXPORT void WB_CALL wb_destroy(void* browser);
 // Feature bit 256: macOS standalone window show/hide/activate and close notifications.
 // Feature bit 512: tray primary activation subscription.
 // Feature bit 1024: file:// documents may read a caller-specified directory (see wb_set_file_access_root).
+// Feature bit 2048: Linux desktop window icon before first map.
 WB_EXPORT int WB_CALL wb_features();
 // Lets file:// documents read files under an absolute directory, e.g. assets published next to the executable.
 // Windows and Linux already permit file subresources and accept the call; macOS applies it to later file navigations,
@@ -69,6 +70,9 @@ WB_EXPORT int WB_CALL wb_window_action(void* browser, int action, int argument);
 WB_EXPORT int WB_CALL wb_window_set_icon(void* browser, const char* path);
 #endif
 #if defined(__linux__)
+WB_EXPORT void* WB_CALL wb_create_linux_desktop_with_icon(const char* application_id, const char* icon_path,
+    const char* title, int width, int height, int developer_tools, int default_context_menu,
+    const char* user_data, wb_callback callback, void* context);
 WB_EXPORT void* WB_CALL wb_create_linux_desktop(const char* application_id, const char* title,
     int width, int height, int developer_tools, int default_context_menu, const char* user_data,
     wb_callback callback, void* context);
