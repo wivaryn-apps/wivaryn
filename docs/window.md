@@ -244,6 +244,8 @@ browser.SetWindowTheme(dark: false, backgroundRgb: 0xF7F8FA);
 
 这不会自动修改网页的 CSS。`SetWindowIcon(path)` 支持 Windows 的 ICO 文件，以及 Linux 上 GdkPixbuf 支持的图片格式；Linux Wayland 程序坞还需要与 `LinuxApplicationId` 匹配的已安装 `.desktop` 条目。
 
+Linux 独立应用配置了有效的应用 ID 和 `linuxIcon` 或 `icon`（PNG、SVG、XPM）后，运行时会在加载原生库前将启动器和图标注册到当前用户的 `$XDG_DATA_HOME/applications` 和 `$XDG_DATA_HOME/wivaryn/icons`，默认位于 `~/.local/share` 下。配套的 Linux 原生库会在 GTK 首次显示窗口前设置窗口图标。AppImage 启动器指向原始文件，而非临时挂载目录。再次运行时仅更新有变化的运行时注册项，不覆盖手工安装或 CLI 创建的启动器。注册失败时会输出警告，不阻止窗口创建。程序坞刷新时间取决于桌面环境。
+
 macOS 可在主线程调用 `BrowserApplication.SetMacDockIcon(path)` 设置进程级 Dock 图标。`dotnet wivaryn build` 会读取 `macIcon`（或 `icon`），自动生成 Finder `.app` 图标和应用包；自定义项目请提供方形图片。手动配置应用包时，Finder 图标仍需在 `Info.plist` 中指定 `.icns` 文件。
 
 ## 完整示例
