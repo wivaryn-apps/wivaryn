@@ -81,7 +81,7 @@ dotnet wivaryn build -o .\publish
 
 在 Windows x64 上，发布目录应包含单个 `MyWivarynApp.exe`；双击即可启动。目标机仍需安装 Microsoft Edge WebView2 Runtime。
 
-在 Linux 或 macOS 上也可直接针对当前系统和架构发布，**无需指定 `-r`**。macOS 上 `dotnet wivaryn build` 会生成 `.app` 应用包；Linux 上会生成可执行文件。请在相应目标平台发布，并确认已安装 .NET NativeAOT 所需本机编译工具链：
+在 Linux 或 macOS 上也可直接针对当前系统和架构发布，**无需指定 `-r`**。请在相应目标平台发布，并确认已安装 .NET NativeAOT 所需本机编译工具链：
 
 ```bash
 dotnet wivaryn build -o ./publish
@@ -90,6 +90,20 @@ dotnet wivaryn build -o ./publish
 macOS 的应用包位于 `./publish/MyWivarynApp.app`，Linux 则可直接运行 `./publish/MyWivarynApp`。
 
 未安装 CLI 时，或发布仓库中已启用 NativeAOT 的示例时，可在相应项目目录运行 `dotnet publish -c Release -r <RID> -o <输出目录>`。
+
+### Linux 发布：ELF 和 AppImage { #linux-publish }
+
+**Linux x64 / ARM64**：默认模板只需执行一次 `dotnet wivaryn build`，即可生成原生 ELF 和便于分发的 AppImage。以 .NET 8、Linux x64 为例：
+
+```text
+bin/Release/net8.0/linux-x64/publish/
+├── MyWivarynApp
+└── MyWivarynApp.AppImage
+```
+
+首次生成 AppImage 时，CLI 通过项目的 NuGet 源还原指定版本的 `Wivaryn.Tools.AppImage.linux-x64` 或 `Wivaryn.Tools.AppImage.linux-arm64`，后续复用 NuGet 缓存。使用包源映射时，请允许 `Wivaryn.Tools.AppImage.*`。CLI 校验工具和 Runtime 的 SHA-256 后执行，还原失败时才尝试 `PATH` 中的 `appimagetool`。
+
+若系统工具也不存在，默认构建会警告并保留 ELF，校验或打包失败则中止构建。使用 `dotnet wivaryn build --format elf` 可跳过 AppImage 打包，使用 `dotnet wivaryn build --format appimage` 则必须成功生成 AppImage。
 
 ## 目标机器运行依赖
 
