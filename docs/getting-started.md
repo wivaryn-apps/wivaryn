@@ -103,17 +103,19 @@ Linux x64 / ARM64 上，默认模板会同时生成 ELF 和 AppImage。CLI 按�
 
 Test、UAT、Prod 部署都使用 `build`。新模板的 Debug 构建默认启用开发者工具，Release 默认关闭；需要时可用 `dotnet wivaryn build -devtools` 显式启用。启用该选项的 macOS 构建包含 WebKit 私有 API helper，不适用于 Mac App Store。
 
-如果创建项目时未安装 CLI，可在项目目录手动安装；已安装时可按需更新：
+模板工具清单指定了 CLI 版本；如果创建项目时未恢复 CLI，可在项目目录手动恢复。也可在确认兼容后指定版本更新：
 
 ```powershell
-# 手动安装（包含预览版）
-dotnet tool install Wivaryn.Cli --local --prerelease
+# 恢复清单中指定的版本
+dotnet tool restore
 
-# 更新
-dotnet tool update Wivaryn.Cli --local --prerelease
+# 更新到指定版本
+dotnet tool update Wivaryn.Cli --local --version <版本号>
 ```
 
 检出已有项目后，可运行 `dotnet tool restore` 恢复项目指定的 CLI 版本。
+
+维护者发布 Wivaryn 包前，应在仓库的 [Directory.Build.props](../Directory.Build.props) 中设置已发布、兼容的 `WivarynCliVersion`。打包时该版本写入模板的工具清单；发布工作流会验证模板能恢复并启动该 CLI。
 
 ## 3. 运行仓库示例和模板项目
 
