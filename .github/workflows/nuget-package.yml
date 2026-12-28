@@ -137,6 +137,21 @@ jobs:
           nuspec="$(unzip -p "$package" '*.nuspec')"
           grep -Fq '<icon>templates/wivaryn/wwwroot/logo.png</icon>' <<< "$nuspec"
 
+      - name: Verify packaged CLI tool
+        shell: bash
+        run: |
+          package="$(find artifacts/packages -maxdepth 1 -name 'Wivaryn.*.nupkg' -print -quit)"
+          test -n "$package"
+          package="$(realpath "$package")"
+          cli_version="$(dotnet msbuild src/Wivaryn/Wivaryn.csproj -nologo -getProperty:WivarynCliVersion)"
+          probe="$(mktemp -d)"
+          dotnet new install "$package"
+          dotnet new wivaryn -n CliVersionProbe -o "$probe" --allow-scripts yes
+          cd "$probe"
+          python3 -c 'import json, sys; assert json.load(open(".config/dotnet-tools.json"))["tools"]["wivaryn.cli"]["version"] == sys.argv[1]' "$cli_version"
+          dotnet tool restore
+          dotnet wivaryn --help
+
       - uses: actions/upload-artifact@v4
         with:
           name: wivaryn-nuget
