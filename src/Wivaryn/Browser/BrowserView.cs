@@ -64,6 +64,9 @@ public sealed unsafe partial class BrowserView : IDisposable
             throw new PlatformNotSupportedException(
                 "WKWebView manages its persistent data directory; use the application identifier to isolate macOS browser data.");
         string? linuxId = options.GetLinuxWindowId(embedded);
+        string? iconPath = options.GetPlatformIconPath();
+        if (linuxId is not null && iconPath is not null)
+            LinuxDesktop.TryRegister(linuxId, options.Title, iconPath);
         if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS() && !OperatingSystem.IsLinux())
             throw new PlatformNotSupportedException("Only Windows, macOS and Linux are supported.");
         if (OperatingSystem.IsWindows() && Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
@@ -96,10 +99,15 @@ public sealed unsafe partial class BrowserView : IDisposable
         string userDataDirectory = Path.GetFullPath(options.UserDataDirectory);
         if (!OperatingSystem.IsMacOS())
             Directory.CreateDirectory(userDataDirectory);
+        bool createWithIcon = linuxId is not null && iconPath is not null && (NativeMethods.Features() & 2048) != 0;
         _context = GCHandle.Alloc(_callbacks);
         try
         {
-            _native = linuxId is not null
+            _native = createWithIcon
+                ? NativeMethods.CreateLinuxDesktopWithIcon(linuxId!, Path.GetFullPath(iconPath!), options.Title,
+                    options.Width, options.Height, enableDeveloperTools ? 1 : 0, options.EnableDefaultContextMenu ? 1 : 0,
+                    userDataDirectory, &OnNativeEvent, GCHandle.ToIntPtr(_context))
+                : linuxId is not null
                 ? NativeMethods.CreateLinuxDesktop(linuxId, options.Title, options.Width, options.Height,
                     enableDeveloperTools ? 1 : 0, options.EnableDefaultContextMenu ? 1 : 0,
                     userDataDirectory, &OnNativeEvent, GCHandle.ToIntPtr(_context))
@@ -118,8 +126,7 @@ public sealed unsafe partial class BrowserView : IDisposable
                 VerifyWindowSupport();
                 Check(NativeMethods.WindowSetChrome(_native, 1));
             }
-            string? iconPath = options.GetPlatformIconPath();
-            if (iconPath is not null)
+            if (iconPath is not null && !createWithIcon)
             {
                 if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
                 {
