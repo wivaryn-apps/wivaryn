@@ -32,16 +32,16 @@
   },
   "postActions": [
     {
-      "description": "Install the latest project-local Wivaryn CLI tool (including prereleases). The CLI is published separately at https://www.nuget.org/packages/Wivaryn.Cli. After installation, run 'dotnet wivaryn dev' or 'dotnet wivaryn build' in the project directory.",
+      "description": "Restore the project-local Wivaryn CLI version specified in the tool manifest. The CLI is published separately at https://www.nuget.org/packages/Wivaryn.Cli. After restoration, run 'dotnet wivaryn dev' or 'dotnet wivaryn build' in the project directory.",
       "actionId": "3A7C4B45-1F5D-4A30-959A-51B88E82B5D2",
       "args": {
         "executable": "dotnet",
-        "args": "tool install Wivaryn.Cli --local --prerelease",
+        "args": "tool restore",
         "redirectStandardOutput": true,
         "redirectStandardError": false
       },
       "manualInstructions": [
-        { "text": "Run 'dotnet tool install Wivaryn.Cli --local --prerelease' in the generated project directory. Package: https://www.nuget.org/packages/Wivaryn.Cli" }
+        { "text": "Run 'dotnet tool restore' in the generated project directory. Package: https://www.nuget.org/packages/Wivaryn.Cli" }
       ],
       "continueOnError": false
     },
