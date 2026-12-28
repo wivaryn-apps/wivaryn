@@ -66,7 +66,7 @@ void script_finished(GObject* source, GAsyncResult* result, gpointer data) {
 
 static void* create_browser(void* parent, const char* application_id, const char* title, int width, int height,
     int developer_tools, int default_context_menu, const char* user_data,
-    wb_callback callback, void* context) {
+    wb_callback callback, void* context, const char* icon_path = nullptr) {
     if (application_id) {
         if (!g_application_id_is_valid(application_id)) {
             fail("Invalid Linux desktop application ID.");
@@ -80,6 +80,16 @@ static void* create_browser(void* parent, const char* application_id, const char
     if (parent && !GDK_IS_X11_DISPLAY(gdk_display_get_default())) {
         fail("GTK embedding requires an X11 display; Wayland embedding is not supported.");
         return nullptr;
+    }
+    g_autoptr(GdkPixbuf) initial_icon = nullptr;
+    if (icon_path) {
+        GError* error = nullptr;
+        initial_icon = gdk_pixbuf_new_from_file(icon_path, &error);
+        if (!initial_icon) {
+            fail(error ? error->message : "Could not load the window icon.");
+            if (error) g_error_free(error);
+            return nullptr;
+        }
     }
     auto state = std::make_shared<Browser>();
     state->callback = callback;
@@ -176,6 +186,7 @@ static void* create_browser(void* parent, const char* application_id, const char
         : state->application ? gtk_application_window_new(state->application)
         : gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_title(GTK_WINDOW(state->window), title);
+    if (initial_icon) gtk_window_set_icon(GTK_WINDOW(state->window), initial_icon);
     gtk_window_set_default_size(GTK_WINDOW(state->window), width, height);
     gtk_container_add(GTK_CONTAINER(state->window), GTK_WIDGET(state->view));
     g_object_ref(state->view);
@@ -230,6 +241,13 @@ WB_EXPORT void* WB_CALL wb_create_linux_desktop(const char* application_id, cons
     wb_callback callback, void* context) {
     return create_browser(nullptr, application_id, title, width, height, developer_tools,
         default_context_menu, user_data, callback, context);
+}
+
+WB_EXPORT void* WB_CALL wb_create_linux_desktop_with_icon(const char* application_id, const char* icon_path,
+    const char* title, int width, int height, int developer_tools, int default_context_menu,
+    const char* user_data, wb_callback callback, void* context) {
+    return create_browser(nullptr, application_id, title, width, height, developer_tools,
+        default_context_menu, user_data, callback, context, icon_path);
 }
 
 WB_EXPORT int WB_CALL wb_window_set_icon(void* value, const char* path) {
