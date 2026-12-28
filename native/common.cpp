@@ -5,7 +5,7 @@ WB_EXPORT const char* WB_CALL wb_last_error() { return wb_error.c_str(); }
 
 #if !defined(_WIN32)
 #if defined(__linux__)
-WB_EXPORT int WB_CALL wb_features() { return 16 | 32 | 64 | 512 | 1024; }
+WB_EXPORT int WB_CALL wb_features() { return 16 | 32 | 64 | 512 | 1024 | 2048; }
 #else
 WB_EXPORT int WB_CALL wb_features() { return 64 | 128 | 256 | 512 | 1024; }
 #endif
