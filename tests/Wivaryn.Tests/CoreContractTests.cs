@@ -5,6 +5,50 @@ namespace Wivaryn.Tests;
 
 public sealed class CoreContractTests
 {
+    [Fact]
+    public void LinuxDesktopRegistersOnceAndTracksMovedAppImage()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            string home = directory.FullName;
+            string icon = Path.Combine(home, "original.png");
+            string image = Path.Combine(home, "App 100%.AppImage");
+            string mount = Path.Combine(home, ".mount_App");
+            string process = Path.Combine(mount, "usr", "bin", "App");
+            File.WriteAllText(icon, "first");
+            File.WriteAllText(image, "image");
+            Assert.Equal(image, LinuxDesktop.ResolveExecutable(process, mount, image));
+            string elf = Path.Combine(home, "App");
+            Assert.Equal(elf, LinuxDesktop.ResolveExecutable(elf, mount, image));
+            void Register(string path) => LinuxDesktop.Register(home, "org.example.App", "App\nHidden=true", icon, path);
+            Register(image);
+            string launcher = Path.Combine(home, "applications", "org.example.App.desktop");
+            string installed = Path.Combine(home, "wivaryn", "icons", "org.example.App.png");
+            string entry = File.ReadAllText(launcher);
+            Assert.Contains("Name=App\\nHidden=true\n", entry);
+            Assert.Contains("App 100%%.AppImage\"\n", entry);
+            Assert.Contains("StartupWMClass=org.example.App\n", entry);
+            Assert.Equal("first", File.ReadAllText(installed));
+            File.SetLastWriteTimeUtc(launcher, DateTime.UtcNow.AddHours(-1));
+            DateTime original = File.GetLastWriteTimeUtc(launcher);
+            Register(image);
+            Assert.Equal(original, File.GetLastWriteTimeUtc(launcher));
+            File.WriteAllText(icon, "updated");
+            Register(elf);
+            Assert.Equal("updated", File.ReadAllText(installed));
+            Assert.DoesNotContain(".AppImage", File.ReadAllText(launcher));
+            File.WriteAllText(launcher, "[Desktop Entry]\nName=Manual\n");
+            Register(image);
+            Assert.Equal("[Desktop Entry]\nName=Manual\n", File.ReadAllText(launcher));
+            Assert.Throws<InvalidDataException>(() => LinuxDesktop.Register(home, "../bad", "App", icon, elf));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData("webshellapp", "com.wivaryn.webshellapp")]
     [InlineData("My.App-Test", "com.wivaryn.my-app-test")]
