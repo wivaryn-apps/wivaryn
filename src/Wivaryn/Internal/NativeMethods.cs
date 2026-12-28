@@ -140,6 +140,12 @@ internal static unsafe partial class NativeMethods
         int developerTools, int defaultContextMenu, string userDataDirectory,
         delegate* unmanaged[Cdecl]<nint, int, nint, void> callback, nint context);
 
+    [LibraryImport(Library, EntryPoint = "wb_create_linux_desktop_with_icon", StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial nint CreateLinuxDesktopWithIcon(string applicationId, string iconPath, string title,
+        int width, int height, int developerTools, int defaultContextMenu, string userDataDirectory,
+        delegate* unmanaged[Cdecl]<nint, int, nint, void> callback, nint context);
+
     [LibraryImport(Library, EntryPoint = "wb_create_linux_desktop", StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial nint CreateLinuxDesktop(string applicationId, string title, int width, int height,
