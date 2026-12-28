@@ -125,16 +125,17 @@ Ubuntu 上若出现 `/snap/core20/.../libpthread.so.0` 与 `GLIBC_PRIVATE` 错�
 
 ## 命令行工具
 
-创建项目时，确认安装 Wivaryn CLI。安装后，在项目目录运行 `dotnet wivaryn dev` 启动开发，或运行 `dotnet wivaryn build` 发布应用。Visual Studio 用户也可以直接按 F5 运行，不需要安装 CLI。手动安装方法见[快速开始](docs/getting-started.md#command-line-tools)。
+使用 Visual Studio 时，直接按 **F5** 即可运行项目，无需安装 CLI。
 
-```powershell
-dotnet wivaryn dev
-dotnet wivaryn build
-```
+如果使用命令行，创建项目时选择安装 Wivaryn CLI，然后在项目目录运行以下命令：
 
-**升级 Wivaryn CLI**：在项目目录运行 `dotnet wivaryn update`。
+| 用途 | 命令 |
+| --- | --- |
+| 本地开发，自动检测代码变化 | `dotnet wivaryn dev` |
+| 发布当前平台的应用 | `dotnet wivaryn build` |
+| 升级 Wivaryn CLI | `dotnet wivaryn update` |
 
-`dev` 调用 `dotnet watch run`；`build` 调用 `dotnet publish -c Release`，并默认使用模板项目配置的当前平台 RID，生成 NativeAOT 单文件。可显式传入 `-r` 选择目标 RID 和 `-o` 指定输出目录。macOS 上，`build` 会自动将发布结果打包为 `.app`，并从 `wivaryn.json` 的 `macIcon`（或 `icon`）生成 Finder 图标；默认模板已配置好示例图标。部署到 Test、UAT 或 Prod 环境时使用 `build`。新模板的 Debug 构建默认启用开发者工具，Release 默认关闭；需要时可用 `dotnet wivaryn build -devtools` 显式启用。该 macOS 构建包含使用 WebKit 私有 API 的快捷键 helper，不适用于 Mac App Store。工具需要 .NET 8 运行时以及与项目匹配的 .NET SDK。
+手动安装、发布参数和 macOS 打包说明见[快速开始](docs/getting-started.md#command-line-tools)。
 
 跨平台原生消息框由 `NativeMessageBox` 提供。浏览器后端无法初始化时，框架会自动显示错误提示；Linux 桌面提示依赖 `zenity` 或 `kdialog`，无可用图形提示工具时错误会写入标准错误输出。
 
