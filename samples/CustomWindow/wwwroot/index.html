@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wivaryn Studio</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><span class="logo">W</span> Wivaryn Studio</div>
+      <button class="new-chat" id="new-chat">＋ &nbsp;新建对话</button>
+      <div class="section-label">最近</div>
+      <div class="history">自定义窗口示例</div>
+      <div class="sidebar-footer">跨平台桌面客户端示例</div>
+    </aside>
+    <main class="main">
+      <header class="titlebar">
+        <div class="title-drag" data-wivaryn-drag>Wivaryn Studio &nbsp; / &nbsp; 新建对话</div>
+        <div class="window-controls">
+          <button data-wivaryn-action="minimize" aria-label="最小化" title="最小化"><svg viewBox="0 0 12 12"><path d="M1 6h10"/></svg></button>
+          <button data-wivaryn-action="toggle-maximize" id="maximize" aria-label="最大化" title="最大化"><svg viewBox="0 0 12 12"><path id="maximize-icon" d="M1.5 1.5h9v9h-9z"/></svg></button>
+          <button data-wivaryn-action="close" class="close" aria-label="关闭" title="关闭"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9m0-9l-9 9"/></svg></button>
+        </div>
+      </header>
+      <div class="content">
+        <section class="conversation">
+          <div class="welcome-icon">W</div>
+          <h1>你好，有什么可以帮你？</h1>
+          <div class="subtitle">这是一个使用 Web 技术构建的桌面窗口示例。<br>试着拖动标题栏，或者使用右上角的窗口控制按钮。</div>
+          <div class="cards">
+            <div class="card"><strong>自定义标题栏</strong>拖动标题栏移动窗口，双击切换最大化和还原。<span id="menu-tip" hidden>右键打开系统菜单。</span></div>
+            <div class="card"><strong>原生窗口体验</strong>通过窗口边缘调整大小，支持最小化和还原。</div>
+          </div>
+        </section>
+        <div class="composer">
+          <textarea id="input" placeholder="输入消息，体验客户端布局..." aria-label="输入消息"></textarea>
+          <div class="composer-bottom"><span>界面演示 · 未连接 AI 服务</span><button class="send" id="send">发送 ↑</button></div>
+        </div>
+        <div class="hint" id="hint" aria-live="polite">本示例仅展示窗口与界面，不会发送或保存消息。</div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
