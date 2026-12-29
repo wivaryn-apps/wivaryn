@@ -3,27 +3,39 @@
 
 <span class="hero-eyebrow">.NET × WEB × DESKTOP</span>
 
-# 用 Web 技术，构建桌面应用
+# 用 C# 和 Web 技术构建桌面应用
 
-用 HTML、CSS 和 JavaScript 写界面，用 C# 处理业务、窗口和系统托盘。支持 Windows、macOS 和 Linux。
+用熟悉的 Web 技术写界面，用 C# 处理业务逻辑。一套代码，支持 Windows、macOS 和 Linux。
 
-**Hello Wivaryn 示例原生编译后只有几 MB**：Windows x64 的 `.exe` 约 **4.8 MB**，Linux x64 可执行文件约 **4.0 MB**，macOS Arm64 的 `.app` 应用包约 **6.3 MB**。
-
-默认模板使用 [Native AOT 发布](deployment.md#publish)，复用系统 WebView，无需打包浏览器内核。
-
-从一个 HTML 页面开始，不需要 Node.js。已有前端项目可以查看 [Vite 接入示例](getting-started.md#vite)。
-
-[运行第一个应用](getting-started.md){ .md-button .md-button--primary }
+[快速开始](getting-started.md){ .md-button .md-button--primary }
 [查看 GitHub](https://github.com/wivaryn-apps/wivaryn){ .md-button }
-
-代码托管：[GitHub](https://github.com/wivaryn-apps/wivaryn) · [AtomGit](https://atomgit.com/wivaryn-apps/wivaryn) · [Gitee](https://gitee.com/wivaryn-apps/wivaryn)
-
-相关项目：[WPFDevelopers（Windows 客户端开发）](https://github.com/WPFDevelopersOrg/WPFDevelopers) · [WPFDevelopers.Avalonia（跨平台原生开发）](https://github.com/WPFDevelopersOrg/WPFDevelopers.Avalonia)
 
 </div>
 <div class="hero-logo">
   <img src="images/logo.png" alt="Wivaryn Logo" width="220" height="220">
 </div>
+</div>
+
+## 为什么选择 Wivaryn？
+
+<div class="grid cards home-features" markdown>
+
+- **轻量发布**
+
+    默认模板使用 Native AOT，复用系统 WebView，无需打包浏览器内核。Hello Wivaryn 示例的[发布体积约 4 MB 起](deployment.md#publish-size)。
+
+- **前端自由**
+
+    从一个 HTML 页面开始，无需 Node.js。也可以通过 [Vite](getting-started.md#vite) 接入已有的 Vue 或 React 项目。
+
+- **跨平台**
+
+    共用一套 C# 代码和前端资源，分别为 Windows、macOS 和 Linux [构建桌面应用](deployment.md#publish)。
+
+- **原生能力**
+
+    用 C# 管理窗口和系统托盘、显示原生对话框，并与页面中的 [JavaScript 双向通信](browser.md#messages)。
+
 </div>
 
 ## 认识 Wivaryn
@@ -208,3 +220,5 @@
 - [Gitee 仓库](https://gitee.com/wivaryn-apps/wivaryn)
 - [NuGet 包](https://www.nuget.org/packages/Wivaryn)
 - [README 快速介绍](https://github.com/wivaryn-apps/wivaryn#readme)
+- [WPFDevelopers（Windows 客户端开发）](https://github.com/WPFDevelopersOrg/WPFDevelopers)
+- [WPFDevelopers.Avalonia（跨平台原生开发）](https://github.com/WPFDevelopersOrg/WPFDevelopers.Avalonia)
