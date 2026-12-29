@@ -1,5 +1,7 @@
 #include "common.h"
+#include "site.h"
 #include "selection_script.h"
+#include "window_script.h"
 #include <gtk/gtk.h>
 #include <gtk/gtkx.h>
 #include <gdk/gdkx.h>
@@ -8,9 +10,12 @@
 #include <thread>
 #include <chrono>
 #include <cstdint>
+#include <cstring>
+#include <sys/random.h>
 
 namespace {
 struct Browser {
+    Site site;
     GtkApplication* application = nullptr;
     GtkWidget* window = nullptr;
     WebKitWebView* view = nullptr;
@@ -24,6 +29,8 @@ struct Browser {
     bool open_external_links = false;
     bool embedded = false;
     bool notify_close = false;
+    std::string window_token;
+    guint32 press_time = 0;
 
     ~Browser() {
         if (application) g_object_unref(application);
@@ -35,6 +42,42 @@ struct Browser {
 };
 using Owner = std::shared_ptr<Browser>;
 Browser& browser(void* value) { return **static_cast<Owner*>(value); }
+
+void serve_site(WebKitURISchemeRequest* request, gpointer data) {
+    auto state = static_cast<std::weak_ptr<Browser>*>(data)->lock();
+    const auto* method = webkit_uri_scheme_request_get_http_method(request);
+    const auto* asset = state ? state->site.find_webkit(webkit_uri_scheme_request_get_uri(request),
+        g_strcmp0(method, "GET") == 0) : nullptr;
+    GError* error = nullptr;
+    GInputStream* stream = nullptr;
+    gint64 size = -1;
+    if (!asset) {
+        stream = g_memory_input_stream_new();
+        auto* response = webkit_uri_scheme_response_new(stream, 0);
+        webkit_uri_scheme_response_set_status(response, 404, "Not Found");
+        webkit_uri_scheme_response_set_content_type(response, "text/plain");
+        webkit_uri_scheme_request_finish_with_response(request, response);
+        g_object_unref(response);
+        g_object_unref(stream);
+        return;
+    } else if (!asset->file.empty()) {
+        GFile* file = g_file_new_for_path(asset->file.c_str());
+        stream = G_INPUT_STREAM(g_file_read(file, nullptr, &error));
+        g_object_unref(file);
+    } else {
+        size = asset->bytes.size();
+        auto* bytes = g_bytes_new(asset->bytes.data(), size);
+        stream = g_memory_input_stream_new_from_bytes(bytes);
+        g_bytes_unref(bytes);
+    }
+    if (error) {
+        webkit_uri_scheme_request_finish_error(request, error);
+        g_error_free(error);
+        return;
+    }
+    webkit_uri_scheme_request_finish(request, stream, size, asset->mime.c_str());
+    g_object_unref(stream);
+}
 
 bool is_http_uri(const char* uri) {
     gchar* scheme = g_uri_parse_scheme(uri);
@@ -116,7 +159,16 @@ static void* create_browser(void* parent, const char* application_id, const char
             JSCValue* value = webkit_javascript_result_get_js_value(result);
             if (!jsc_value_is_string(value)) { state->emit(3, "JavaScript messages must be strings."); return; }
             char* text = jsc_value_to_string(value);
-            state->emit(2, text);
+            if (g_str_has_prefix(text, "wd-token:")) {
+                // WebKitGTK's message callback does not identify the sending frame.
+                // Only the trusted top-frame script receives this per-view capability.
+                const auto* uri = webkit_web_view_get_uri(state->view);
+                if (state->open && !state->embedded && uri && state->site.is_internal(uri) &&
+                    !state->window_token.empty() && g_str_has_prefix(text, state->window_token.c_str()) &&
+                    std::strlen(text) <= state->window_token.size() + 128)
+                    state->emit(12, text + state->window_token.size());
+                else state->emit(7, "Denied window request.");
+            } else state->emit(2, text);
             g_free(text);
         }), state.get());
     if (!webkit_user_content_manager_register_script_message_handler(state->manager, "external")) {
@@ -146,15 +198,17 @@ static void* create_browser(void* parent, const char* application_id, const char
         G_CALLBACK(+[](WebKitWebView*, WebKitPolicyDecision* decision, WebKitPolicyDecisionType type,
             gpointer data) -> gboolean {
             auto* state = static_cast<Browser*>(data);
-            if (!state->open_external_links || type != WEBKIT_POLICY_DECISION_TYPE_NAVIGATION_ACTION)
+            if (type != WEBKIT_POLICY_DECISION_TYPE_NAVIGATION_ACTION)
                 return FALSE;
             auto* action = webkit_navigation_policy_decision_get_navigation_action(
                 WEBKIT_NAVIGATION_POLICY_DECISION(decision));
-            if (webkit_navigation_action_get_navigation_type(action) != WEBKIT_NAVIGATION_TYPE_LINK_CLICKED)
-                return FALSE;
             auto* request = webkit_navigation_action_get_request(action);
             const char* uri = webkit_uri_request_get_uri(request);
-            if (!uri || !is_http_uri(uri)) return FALSE;
+            if (uri) state->site.note_navigation(uri);
+            if (!state->open_external_links ||
+                webkit_navigation_action_get_navigation_type(action) != WEBKIT_NAVIGATION_TYPE_LINK_CLICKED)
+                return FALSE;
+            if (!uri || !is_http_uri(uri) || state->site.is_internal(uri)) return FALSE;
             open_external_uri(state, uri);
             webkit_policy_decision_ignore(decision);
             return TRUE;
@@ -167,7 +221,7 @@ static void* create_browser(void* parent, const char* application_id, const char
                 return nullptr;
             auto* request = webkit_navigation_action_get_request(action);
             const char* uri = webkit_uri_request_get_uri(request);
-            if (uri && is_http_uri(uri)) open_external_uri(state, uri);
+            if (uri && is_http_uri(uri) && !state->site.is_internal(uri)) open_external_uri(state, uri);
             return nullptr;
         }), state.get());
     webkit_settings_set_enable_developer_extras(webkit_web_view_get_settings(state->view), developer_tools != 0);
@@ -190,6 +244,30 @@ static void* create_browser(void* parent, const char* application_id, const char
     gtk_window_set_default_size(GTK_WINDOW(state->window), width, height);
     gtk_container_add(GTK_CONTAINER(state->window), GTK_WIDGET(state->view));
     g_object_ref(state->view);
+    g_signal_connect(state->window, "window-state-event",
+        G_CALLBACK(+[](GtkWidget*, GdkEventWindowState* event, gpointer data) -> gboolean {
+            if (event->changed_mask & (GDK_WINDOW_STATE_ICONIFIED | GDK_WINDOW_STATE_MAXIMIZED))
+                static_cast<Browser*>(data)->emit(10);
+            return FALSE;
+        }), state.get());
+    g_signal_connect(state->view, "button-press-event",
+        G_CALLBACK(+[](GtkWidget* widget, GdkEventButton* event, gpointer data) -> gboolean {
+            auto* state = static_cast<Browser*>(data);
+            if (state->embedded || event->button != 1 || event->type != GDK_BUTTON_PRESS) return FALSE;
+            state->press_time = event->time;
+            auto* window = GTK_WINDOW(state->window);
+            if (gtk_window_get_decorated(window) || gtk_window_is_maximized(window)) return FALSE;
+            const bool left = event->x < 5;
+            const bool right = event->x >= gtk_widget_get_allocated_width(widget) - 5;
+            const bool top = event->y < 5;
+            const bool bottom = event->y >= gtk_widget_get_allocated_height(widget) - 5;
+            if (!left && !right && !top && !bottom) return FALSE;
+            const auto edge = top ? (left ? GDK_WINDOW_EDGE_NORTH_WEST : right ? GDK_WINDOW_EDGE_NORTH_EAST : GDK_WINDOW_EDGE_NORTH)
+                : bottom ? (left ? GDK_WINDOW_EDGE_SOUTH_WEST : right ? GDK_WINDOW_EDGE_SOUTH_EAST : GDK_WINDOW_EDGE_SOUTH)
+                : left ? GDK_WINDOW_EDGE_WEST : GDK_WINDOW_EDGE_EAST;
+            gtk_window_begin_resize_drag(window, edge, 1, event->x_root, event->y_root, event->time);
+            return TRUE;
+        }), state.get());
     g_signal_connect(state->window, "delete-event",
         G_CALLBACK(+[](GtkWidget*, GdkEvent*, gpointer data) -> gboolean {
             auto* state = static_cast<Browser*>(data);
@@ -292,6 +370,24 @@ WB_EXPORT void* WB_CALL wb_handle(void* value) {
 }
 
 WB_EXPORT int WB_CALL wb_is_open(void* value) { return browser(value).open; }
+WB_EXPORT int WB_CALL wb_window_set_chrome(void* value, int custom) {
+    auto& state = browser(value);
+    if (!state.window || state.embedded) return fail("Custom chrome requires an open standalone window.");
+    gtk_window_set_decorated(GTK_WINDOW(state.window), !custom);
+    return 1;
+}
+
+WB_EXPORT int WB_CALL wb_window_state(void* value) {
+    auto& state = browser(value);
+    if (!state.window || state.embedded) {
+        fail("Window state requires an open standalone window.");
+        return -1;
+    }
+    auto* surface = gtk_widget_get_window(state.window);
+    if (surface && (gdk_window_get_state(surface) & GDK_WINDOW_STATE_ICONIFIED)) return 1;
+    return gtk_window_is_maximized(GTK_WINDOW(state.window)) ? 2 : 0;
+}
+
 WB_EXPORT int WB_CALL wb_window_action(void* value, int action, int argument) {
     auto& state = browser(value);
     if (!state.open || !state.window) return fail("The browser is closed.");
@@ -307,6 +403,28 @@ WB_EXPORT int WB_CALL wb_window_action(void* value, int action, int argument) {
         case 3:
             gtk_window_present(GTK_WINDOW(state.window));
             break;
+        case 4: gtk_window_iconify(GTK_WINDOW(state.window)); break;
+        case 5:
+            gtk_window_deiconify(GTK_WINDOW(state.window));
+            gtk_window_maximize(GTK_WINDOW(state.window));
+            break;
+        case 6:
+            gtk_window_deiconify(GTK_WINDOW(state.window));
+            gtk_window_unmaximize(GTK_WINDOW(state.window));
+            break;
+        case 7: {
+            auto* seat = gdk_display_get_default_seat(gtk_widget_get_display(state.window));
+            auto* pointer = seat ? gdk_seat_get_pointer(seat) : nullptr;
+            auto* surface = gtk_widget_get_window(state.window);
+            GdkModifierType mask{};
+            if (!pointer || !surface) return fail("Cannot locate the pointer for dragging.");
+            gdk_window_get_device_position(surface, pointer, nullptr, nullptr, &mask);
+            if (!(mask & GDK_BUTTON1_MASK)) return fail("Dragging requires the left mouse button.");
+            int x, y;
+            gdk_device_get_position(pointer, nullptr, &x, &y);
+            gtk_window_begin_move_drag(GTK_WINDOW(state.window), 1, x, y, state.press_time);
+            break;
+        }
         case 10:
             state.notify_close = argument != 0;
             break;
@@ -316,12 +434,52 @@ WB_EXPORT int WB_CALL wb_window_action(void* value, int action, int argument) {
     return 1;
 }
 
+static int install_window_api(Browser& state, const char* origin) {
+    unsigned char bytes[16];
+    if (getrandom(bytes, sizeof(bytes), 0) != sizeof(bytes))
+        return fail("Cannot initialize the WebKit window bridge.");
+    state.window_token = "wd-token:";
+    constexpr char hex[] = "0123456789abcdef";
+    for (auto byte : bytes) {
+        state.window_token += hex[byte >> 4];
+        state.window_token += hex[byte & 15];
+    }
+    auto* script = webkit_user_script_new(window_script(origin, !state.embedded, state.window_token).c_str(),
+        WEBKIT_USER_CONTENT_INJECT_TOP_FRAME, WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, nullptr, nullptr);
+    webkit_user_content_manager_add_script(state.manager, script);
+    webkit_user_script_unref(script);
+    return 1;
+}
+
+WB_EXPORT int WB_CALL wb_site_resource(void* value, const char* origin, const char* path,
+    const char* mime, const unsigned char* bytes, int length, const char* file) {
+    auto& state = browser(value);
+    if (state.site.origin.empty()) {
+        if (!origin) return fail("Missing site origin.");
+        if (!install_window_api(state, origin)) return 0;
+        auto* context = webkit_web_view_get_context(state.view);
+        auto* security = webkit_web_context_get_security_manager(context);
+        webkit_security_manager_register_uri_scheme_as_secure(security, "wivaryn");
+        webkit_security_manager_register_uri_scheme_as_cors_enabled(security, "wivaryn");
+        webkit_web_context_register_uri_scheme(context, "wivaryn", serve_site,
+            new std::weak_ptr<Browser>(*static_cast<Owner*>(value)),
+            [](gpointer data) { delete static_cast<std::weak_ptr<Browser>*>(data); });
+    }
+    return state.site.add(origin, path, mime, bytes, length, file);
+}
+
 WB_EXPORT int WB_CALL wb_navigate(void* value, const char* content, int is_html) {
     auto& state = browser(value);
     if (!state.open) return fail("The browser is closed.");
     if (is_html) webkit_web_view_load_html(state.view, content, "about:blank");
     else webkit_web_view_load_uri(state.view, content);
     return 1;
+}
+
+WB_EXPORT int WB_CALL wb_set_dev_origin(void* value, const char* origin) {
+    if (!origin) return fail("Missing development origin.");
+    browser(value).site.dev_origin = origin;
+    return install_window_api(browser(value), origin);
 }
 
 WB_EXPORT int WB_CALL wb_set_open_external_links(void* value, int enabled) {

@@ -1,7 +1,10 @@
 #include "common.h"
+#include "site.h"
+#include <shlwapi.h>
 #include "windows_strings.h"
 #include "application_windows.h"
 #include "selection_script.h"
+#include "window_script.h"
 #include "windows_dpi.h"
 #include <windows.h>
 #include <shellapi.h>
@@ -9,6 +12,7 @@
 #include <wrl.h>
 #include <WebView2.h>
 #include <memory>
+#include <string_view>
 #include <utility>
 
 using Microsoft::WRL::Callback;
@@ -17,7 +21,7 @@ using Microsoft::WRL::ComPtr;
 namespace {
 constexpr UINT sync_visibility_message = WM_APP + 0x41;
 
-struct Browser {
+struct Browser : std::enable_shared_from_this<Browser> {
     HWND window = nullptr;
     ComPtr<ICoreWebView2Controller> controller;
     ComPtr<ICoreWebView2> view;
@@ -25,6 +29,7 @@ struct Browser {
     void* context = nullptr;
     bool alive = true;
     bool ready = false;
+    bool window_script_installed = false;
     bool developer_tools = false;
     bool default_context_menu = true;
     bool open_external_links = false;
@@ -32,6 +37,7 @@ struct Browser {
     bool html = false;
     std::wstring pending;
     std::shared_ptr<LocalApp> app;
+    Site site;
     ComPtr<ICoreWebView2Environment> environment;
     bool embedded = false;
     bool custom_chrome = false;
@@ -116,12 +122,115 @@ struct Browser {
     }
 
     HRESULT navigate() {
+        const auto& origin = site.origin.empty() ? site.dev_origin : site.origin;
+        if (!window_script_installed && !origin.empty()) {
+            ready = false;
+            return view->AddScriptToExecuteOnDocumentCreated(wide(window_script(origin, !embedded).c_str()).c_str(),
+                Callback<ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler>(
+                    [weak = weak_from_this()](HRESULT result, LPCWSTR) -> HRESULT {
+                        if (auto state = weak.lock(); state && state->alive && state->window) {
+                            if (FAILED(result)) state->emit(11, hresult("Install window bridge", result));
+                            else {
+                                state->window_script_installed = true;
+                                state->ready = true;
+                                const HRESULT hr = state->navigate();
+                                if (FAILED(hr)) state->emit(3, hresult("Navigate", hr));
+                            }
+                        }
+                        return S_OK;
+                    }).Get());
+        }
         return html ? view->NavigateToString(pending.c_str()) : view->Navigate(pending.c_str());
     }
 };
 
 using Owner = std::shared_ptr<Browser>;
 Browser& browser(void* value) { return **static_cast<Owner*>(value); }
+
+bool receive_window(Owner& state, ICoreWebView2WebMessageReceivedEventArgs* args, std::wstring_view message) {
+    constexpr std::wstring_view prefix = L"wd-window-v1:";
+    if (!state->window_script_installed || state->embedded || message.substr(0, prefix.size()) != prefix)
+        return false;
+    LPWSTR source = nullptr;
+    const bool allowed = SUCCEEDED(args->get_Source(&source)) && source && state->site.is_internal(utf8(source));
+    CoTaskMemFree(source);
+    if (!allowed || !state->window || message.size() > 128) {
+        state->emit(3, "Invalid window request or untrusted document.");
+        return true;
+    }
+    const auto split = message.rfind(L':');
+    const auto command = message.substr(split + 1);
+    const wchar_t* result = L"ok";
+    if (command == L"is-maximized") result = wb_window_state(&state) == 2 ? L"true" : L"false";
+    else if (command == L"close") {
+        if (!PostMessageW(state->window, WM_CLOSE, 0, 0)) result = L"error";
+    } else if (command == L"begin-drag") {
+        // Do not enter a modal move loop inside a WebView2 callback.
+        POINT point{};
+        ReleaseCapture();
+        if (!GetCursorPos(&point) || !PostMessageW(state->window, WM_NCLBUTTONDOWN, HTCAPTION,
+                MAKELPARAM(point.x, point.y))) result = L"error";
+    } else {
+        int action = 0;
+        if (command == L"show") action = 1;
+        else if (command == L"hide") action = 2;
+        else if (command == L"minimize") action = 4;
+        else if (command == L"maximize") action = 5;
+        else if (command == L"restore") action = 6;
+        else if (command == L"toggle-maximize") action = wb_window_state(&state) == 2 ? 6 : 5;
+        if (!action || !wb_window_action(&state, action, 0)) result = L"error";
+    }
+    const HRESULT hr = state->view->PostWebMessageAsString((std::wstring(message.substr(0, split + 1)) + result).c_str());
+    if (FAILED(hr)) state->emit(3, hresult("Reply to window request", hr));
+    return true;
+}
+
+HRESULT install_site(const Owner& state) {
+    auto filter = wide(state->site.origin.c_str()) + L"*";
+    HRESULT hr = state->view->AddWebResourceRequestedFilter(filter.c_str(), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
+    if (FAILED(hr)) return hr;
+    EventRegistrationToken token{};
+    return state->view->add_WebResourceRequested(Callback<ICoreWebView2WebResourceRequestedEventHandler>(
+        [weak = std::weak_ptr<Browser>(state)](ICoreWebView2*, ICoreWebView2WebResourceRequestedEventArgs* args) -> HRESULT {
+            auto owner = weak.lock();
+            if (!owner || !owner->alive) return E_ABORT;
+            ComPtr<ICoreWebView2WebResourceRequest> request;
+            HRESULT result = args->get_Request(&request);
+            if (FAILED(result)) return result;
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT context{};
+            result = args->get_ResourceContext(&context);
+            if (FAILED(result)) return result;
+            LPWSTR method = nullptr;
+            result = request->get_Method(&method);
+            if (FAILED(result)) return result;
+            bool navigation = context == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT &&
+                method && wcscmp(method, L"GET") == 0;
+            CoTaskMemFree(method);
+            LPWSTR uri = nullptr;
+            result = request->get_Uri(&uri);
+            if (FAILED(result)) return result;
+            const auto* asset = owner->site.find(utf8(uri), navigation);
+            CoTaskMemFree(uri);
+            ComPtr<IStream> stream;
+            if (asset && !asset->file.empty()) {
+                result = SHCreateStreamOnFileEx(wide(asset->file.c_str()).c_str(),
+                    STGM_READ | STGM_SHARE_DENY_WRITE, FILE_ATTRIBUTE_NORMAL, FALSE, nullptr, &stream);
+                if (FAILED(result)) {
+                    owner->emit(3, hresult("Open external site resource", result));
+                    asset = nullptr;
+                }
+            } else if (asset && !asset->bytes.empty()) {
+                stream.Attach(SHCreateMemStream(asset->bytes.data(), static_cast<UINT>(asset->bytes.size())));
+                if (!stream) return E_OUTOFMEMORY;
+            }
+            std::wstring headers = L"Cache-Control: no-store\r\nContent-Type: ";
+            headers += asset ? wide(asset->mime.c_str()) : L"text/plain";
+            ComPtr<ICoreWebView2WebResourceResponse> response;
+            result = owner->environment->CreateWebResourceResponse(stream.Get(), asset ? 200 : 404,
+                asset ? L"OK" : L"Not Found", headers.c_str(), &response);
+            return FAILED(result) ? result : args->put_Response(response.Get());
+        }).Get(), &token);
+}
 
 bool is_http_url(const std::wstring& uri) {
     return (uri.size() >= 7 && CompareStringOrdinal(uri.c_str(), 7, L"http://", -1, TRUE) == CSTR_EQUAL) ||
@@ -263,6 +372,10 @@ void initialize_controller(const Owner& state, ICoreWebView2Controller* controll
     std::weak_ptr<Browser> weak = state;
     EventRegistrationToken token{};
     if (!state->app) {
+        if (!state->site.origin.empty()) {
+            hr = install_site(state);
+            if (FAILED(hr)) { state->emit(11, hresult("Register embedded site", hr)); return; }
+        }
         hr = state->view->add_NavigationStarting(
             Callback<ICoreWebView2NavigationStartingEventHandler>(
                 [weak](ICoreWebView2*, ICoreWebView2NavigationStartingEventArgs* args) -> HRESULT {
@@ -272,7 +385,7 @@ void initialize_controller(const Owner& state, ICoreWebView2Controller* controll
                         if (SUCCEEDED(args->get_IsUserInitiated(&user_initiated)) && user_initiated &&
                             SUCCEEDED(args->get_Uri(&uri)) && uri) {
                             const std::wstring destination(uri);
-                            if (is_http_url(destination)) {
+                            if (is_http_url(destination) && !state->site.is_internal(utf8(uri))) {
                                 const HRESULT canceled = args->put_Cancel(TRUE);
                                 if (FAILED(canceled))
                                     state->emit(3, hresult("Cancel in-WebView navigation", canceled));
@@ -294,7 +407,7 @@ void initialize_controller(const Owner& state, ICoreWebView2Controller* controll
                         if (SUCCEEDED(args->get_IsUserInitiated(&user_initiated)) && user_initiated &&
                             SUCCEEDED(args->get_Uri(&uri)) && uri) {
                             const std::wstring destination(uri);
-                            if (is_http_url(destination)) {
+                            if (is_http_url(destination) && !state->site.is_internal(utf8(uri))) {
                                 const HRESULT handled = args->put_Handled(TRUE);
                                 if (FAILED(handled))
                                     state->emit(3, hresult("Handle external popup", handled));
@@ -327,7 +440,8 @@ void initialize_controller(const Owner& state, ICoreWebView2Controller* controll
                     LPWSTR message = nullptr;
                     const HRESULT result = args->TryGetWebMessageAsString(&message);
                     if (SUCCEEDED(result)) {
-                        if (!state->app || !state->app->receive(args, message ? message : L""))
+                        if (!(message && receive_window(state, args, message)) &&
+                            (!state->app || !state->app->receive(args, message ? message : L"")))
                             state->emit(2, utf8(message));
                     }
                     else state->emit(3, "JavaScript messages must be strings.");
@@ -533,7 +647,25 @@ WB_EXPORT int WB_CALL wb_set_file_access_root(void* value, const char* path) {
     return 1; // WebView2 already lets file:// documents load file:// subresources.
 }
 
-WB_EXPORT int WB_CALL wb_features() { return 15 | 64 | 512 | 1024; }
+WB_EXPORT int WB_CALL wb_features() { return 15 | 64 | 512 | 1024 | 4096 | 8192; }
+
+WB_EXPORT int WB_CALL wb_set_dev_origin(void* value, const char* origin) {
+    if (!origin) return fail("Missing development origin.");
+    browser(value).site.dev_origin = origin;
+    return 1;
+}
+
+WB_EXPORT int WB_CALL wb_site_resource(void* value, const char* origin, const char* path,
+    const char* mime, const unsigned char* bytes, int length, const char* file) {
+    auto& owner = *static_cast<Owner*>(value);
+    bool first = owner->site.origin.empty();
+    if (!owner->site.add(origin, path, mime, bytes, length, file)) return 0;
+    if (first && owner->view) {
+        HRESULT hr = install_site(owner);
+        if (FAILED(hr)) return fail(hresult("Register embedded site", hr));
+    }
+    return 1;
+}
 
 WB_EXPORT int WB_CALL wb_show_owned_message_box(void* value, const char* message, const char* title, int icon) {
     auto& state = browser(value);

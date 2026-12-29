@@ -13,7 +13,7 @@ using wb_callback = void (WB_CALL *)(void* context, int kind, const char* text);
 // ABI 5: all strings UTF-8, all calls and callbacks on the creating UI thread.
 // Events: 1 navigation completed, 2 string message, 3 error, 4 closed.
 // Application events: 5 authorized request, 6 document invalidated (epoch), 7 policy denied, 8 process failed.
-// Window events (Windows feature bit 2): 9 cancellable close request, 10 window state changed.
+// Window events: 9 cancellable close request, 10 window state changed, 12 authorized WebKit window request.
 // Return 1 on success, 0 on failure; wb_last_error is thread-local.
 WB_EXPORT int WB_CALL wb_abi_version();
 WB_EXPORT const char* WB_CALL wb_last_error();
@@ -22,14 +22,19 @@ WB_EXPORT void* WB_CALL wb_create(void* parent, const char* title, int width, in
     wb_callback callback, void* context);
 WB_EXPORT void* WB_CALL wb_handle(void* browser);
 WB_EXPORT int WB_CALL wb_navigate(void* browser, const char* content, int is_html);
+// Feature bit 4096: register a copied in-memory resource or a file opened on demand.
+WB_EXPORT int WB_CALL wb_site_resource(void* browser, const char* origin, const char* path,
+    const char* mime, const unsigned char* bytes, int length, const char* file);
 WB_EXPORT int WB_CALL wb_set_open_external_links(void* browser, int enabled);
+// Feature bit 8192: keep navigation within the development server in the WebView.
+WB_EXPORT int WB_CALL wb_set_dev_origin(void* browser, const char* origin);
 WB_EXPORT int WB_CALL wb_execute(void* browser, const char* script);
 WB_EXPORT int WB_CALL wb_poll(void* browser, int wait);
 WB_EXPORT int WB_CALL wb_is_open(void* browser);
 WB_EXPORT void WB_CALL wb_close(void* browser);
 WB_EXPORT void WB_CALL wb_destroy(void* browser);
 // Feature bit 1: isolated memory-backed application resources and source-validated commands.
-// Feature bit 2: standalone Windows window management (additive ABI 4 extension).
+// Feature bit 2: standalone window chrome, state and drag operations.
 // Feature bit 4: Windows startup centering before HWND creation and first show.
 // Feature bit 8: Windows native frame, WebView background and profile color scheme.
 // Feature bit 16: Linux standalone window show/hide/activate and close notifications.
@@ -56,15 +61,15 @@ WB_EXPORT int WB_CALL wb_macos_set_developer_tools_library(const char* path);
 WB_EXPORT void* WB_CALL wb_create_centered(void* parent, const char* title, int width, int height,
     int developer_tools, int default_context_menu, const char* user_data,
     wb_callback callback, void* context);
-WB_EXPORT int WB_CALL wb_window_set_chrome(void* browser, int custom);
-// State: 0 normal, 1 minimized, 2 maximized; -1 on failure.
-WB_EXPORT int WB_CALL wb_window_state(void* browser);
 // background_rgb is opaque 0xRRGGBB; dark/follow_system are 0/1. Color scheme is profile-wide.
 WB_EXPORT int WB_CALL wb_window_set_theme(void* browser, int dark, unsigned int background_rgb, int follow_system);
 #endif
-// Actions: 1 show, 2 hide, 3 activate, 10 close notifications (argument=0/1).
-// Windows also supports: 4 minimize, 5 maximize, 6 restore, 7 drag,
-// 8 resize (argument=HTLEFT..HTBOTTOMRIGHT), 9 system menu, 11 center on cursor screen.
+WB_EXPORT int WB_CALL wb_window_set_chrome(void* browser, int custom);
+// State: 0 normal, 1 minimized, 2 maximized; -1 on failure.
+WB_EXPORT int WB_CALL wb_window_state(void* browser);
+// Actions: 1 show, 2 hide, 3 activate, 4 minimize, 5 maximize, 6 restore, 7 drag,
+// 10 close notifications (argument=0/1).
+// Windows also supports 8 resize (argument=HTLEFT..HTBOTTOMRIGHT), 9 system menu, 11 center on cursor screen.
 WB_EXPORT int WB_CALL wb_window_action(void* browser, int action, int argument);
 #if defined(_WIN32) || defined(__linux__)
 WB_EXPORT int WB_CALL wb_window_set_icon(void* browser, const char* path);

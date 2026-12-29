@@ -1,5 +1,7 @@
 #include "common.h"
+#include "site.h"
 #include "selection_script.h"
+#include "window_script.h"
 #import <Cocoa/Cocoa.h>
 #import <WebKit/WebKit.h>
 #include <cstdlib>
@@ -7,17 +9,32 @@
 #include <memory>
 
 struct Browser;
+@interface WBWindow : NSWindow
+@property(nonatomic, strong) NSEvent* dragStart;
+@end
+
+@implementation WBWindow
+- (void)sendEvent:(NSEvent*)event {
+    // WebKit delivers the drag command asynchronously, after mouseDown has returned.
+    if (event.type == NSEventTypeLeftMouseDown) self.dragStart = event;
+    if (event.type == NSEventTypeLeftMouseUp) self.dragStart = nil;
+    [super sendEvent:event];
+}
+@end
+
 using DeveloperToolsShortcut = const char* (*)(void*);
 @interface WBWebView : WKWebView
 @property(nonatomic, assign) BOOL defaultContextMenuEnabled;
 @end
 
-@interface WBDelegate : NSObject <WKScriptMessageHandler, WKNavigationDelegate, NSWindowDelegate>
+@interface WBDelegate : NSObject <WKScriptMessageHandler, WKNavigationDelegate, NSWindowDelegate, WKURLSchemeHandler>
 @property(nonatomic, assign) Browser* owner;
+@property(nonatomic, strong) NSMutableSet<id<WKURLSchemeTask>>* fileTasks;
 @end
 
 struct Browser {
-    NSWindow* window = nil;
+    Site site;
+    WBWindow* window = nil;
     WKWebView* view = nil;
     WBDelegate* delegate = nil;
     wb_callback callback;
@@ -26,6 +43,7 @@ struct Browser {
     bool open = true;
     bool open_external_links = false;
     bool notify_close = false;
+    NSString* window_token = nil;
     NSURL* file_access_root = nil;
     void* developer_tools_library = nullptr;
     DeveloperToolsShortcut developer_tools_shortcut = nullptr;
@@ -46,11 +64,81 @@ struct Browser {
 @end
 
 @implementation WBDelegate
+- (void)sendFile:(NSFileHandle*)file remaining:(unsigned long long)remaining task:(id<WKURLSchemeTask>)task {
+    if (![self.fileTasks containsObject:task]) return;
+    if (!remaining) {
+        [self.fileTasks removeObject:task];
+        [task didFinish];
+        return;
+    }
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        NSError* error = nil;
+        NSData* chunk = [file readDataUpToLength:MIN(remaining, 256ULL * 1024) error:&error];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (![self.fileTasks containsObject:task]) return;
+            if (!chunk.length) {
+                [self.fileTasks removeObject:task];
+                [task didFailWithError:error ?: [NSError errorWithDomain:NSURLErrorDomain
+                    code:NSURLErrorCannotDecodeContentData userInfo:nil]];
+                return;
+            }
+            [task didReceiveData:chunk];
+            [self sendFile:file remaining:remaining - chunk.length task:task];
+        });
+    });
+}
+- (void)webView:(WKWebView*)webView startURLSchemeTask:(id<WKURLSchemeTask>)task {
+    NSURL* url = task.request.URL;
+    const auto* asset = self.owner ? self.owner->site.find_webkit(url.absoluteString.UTF8String,
+        [task.request.HTTPMethod isEqualToString:@"GET"]) : nullptr;
+    if (!asset) {
+        [task didReceiveResponse:[[NSHTTPURLResponse alloc] initWithURL:url statusCode:404
+            HTTPVersion:@"HTTP/1.1" headerFields:@{@"Content-Type": @"text/plain"}]];
+        [task didFinish];
+        return;
+    }
+    NSString* mime = [NSString stringWithUTF8String:asset->mime.c_str()];
+    if (!asset->file.empty()) {
+        NSError* error = nil;
+        NSURL* path = [NSURL fileURLWithPath:[NSString stringWithUTF8String:asset->file.c_str()]];
+        NSFileHandle* file = [NSFileHandle fileHandleForReadingFromURL:path error:&error];
+        unsigned long long size = 0;
+        if (!file || ![file seekToEndReturningOffset:&size error:&error] || ![file seekToOffset:0 error:&error]) {
+            [task didFailWithError:error];
+            return;
+        }
+        if (!self.fileTasks) self.fileTasks = [NSMutableSet set];
+        [self.fileTasks addObject:task];
+        [task didReceiveResponse:[[NSURLResponse alloc] initWithURL:url MIMEType:mime
+            expectedContentLength:size textEncodingName:nil]];
+        [self sendFile:file remaining:size task:task];
+        return;
+    }
+    NSData* data = [NSData dataWithBytes:asset->bytes.data() length:asset->bytes.size()];
+    [task didReceiveResponse:[[NSURLResponse alloc] initWithURL:url MIMEType:mime
+        expectedContentLength:data.length textEncodingName:nil]];
+    [task didReceiveData:data];
+    [task didFinish];
+}
+- (void)webView:(WKWebView*)webView stopURLSchemeTask:(id<WKURLSchemeTask>)task {
+    [self.fileTasks removeObject:task];
+}
 - (void)userContentController:(WKUserContentController*)controller didReceiveScriptMessage:(WKScriptMessage*)message {
     if (!self.owner) return;
-    if ([message.body isKindOfClass:[NSString class]])
-        self.owner->emit(2, [(NSString*)message.body UTF8String]);
-    else self.owner->emit(3, "JavaScript messages must be strings.");
+    if (![message.body isKindOfClass:[NSString class]]) {
+        self.owner->emit(3, "JavaScript messages must be strings.");
+        return;
+    }
+    NSString* text = message.body;
+    if ([text hasPrefix:@"wd-token:"]) {
+        Browser* state = self.owner;
+        NSString* source = message.frameInfo.request.URL.absoluteString;
+        if (state->open && state->window && message.frameInfo.mainFrame && source &&
+            state->site.is_internal(source.UTF8String) && state->window_token &&
+            [text hasPrefix:state->window_token] && text.length <= state->window_token.length + 128)
+            state->emit(12, [text substringFromIndex:state->window_token.length].UTF8String);
+        else state->emit(7, "Denied window request.");
+    } else self.owner->emit(2, text.UTF8String);
 }
 - (void)webView:(WKWebView*)webView didFinishNavigation:(WKNavigation*)navigation {
     if (self.owner) self.owner->emit(1, webView.URL.absoluteString.UTF8String ?: "about:blank");
@@ -65,8 +153,11 @@ struct Browser {
     decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
     Browser* owner = self.owner;
     NSURL* url = navigationAction.request.URL;
+    if (owner && url && navigationAction.targetFrame.isMainFrame)
+        owner->site.note_navigation(url.absoluteString.UTF8String);
     NSString* scheme = url.scheme;
-    BOOL externalLink = owner && owner->open_external_links &&
+    BOOL externalLink = owner && owner->open_external_links && url &&
+        !owner->site.is_internal(url.absoluteString.UTF8String) &&
         navigationAction.navigationType == WKNavigationTypeLinkActivated &&
         ([scheme caseInsensitiveCompare:@"http"] == NSOrderedSame ||
          [scheme caseInsensitiveCompare:@"https"] == NSOrderedSame);
@@ -87,6 +178,15 @@ struct Browser {
         return NO;
     }
     return YES;
+}
+- (void)windowDidResize:(NSNotification*)notification {
+    if (self.owner) self.owner->emit(10);
+}
+- (void)windowDidMiniaturize:(NSNotification*)notification {
+    if (self.owner) self.owner->emit(10);
+}
+- (void)windowDidDeminiaturize:(NSNotification*)notification {
+    if (self.owner) self.owner->emit(10);
 }
 - (void)windowWillClose:(NSNotification*)notification {
     if (self.owner) {
@@ -150,6 +250,7 @@ WB_EXPORT void* WB_CALL wb_create(void* parent, const char* title, int width, in
         state->delegate = [WBDelegate new];
         state->delegate.owner = state.get();
         WKWebViewConfiguration* configuration = [WKWebViewConfiguration new];
+        [configuration setURLSchemeHandler:state->delegate forURLScheme:@"wivaryn"];
         [configuration.userContentController addScriptMessageHandler:state->delegate name:@"external"];
         NSString* bridge = @"window.external = window.external || {};"
             @"window.external.sendMessage = message => window.webkit.messageHandlers.external.postMessage(JSON.stringify(String(message)));";
@@ -198,7 +299,7 @@ WB_EXPORT void* WB_CALL wb_create(void* parent, const char* title, int width, in
             [host addSubview:state->view];
         } else {
             [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
-            state->window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, width, height)
+            state->window = [[WBWindow alloc] initWithContentRect:NSMakeRect(0, 0, width, height)
                 styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
                     NSWindowStyleMaskResizable | NSWindowStyleMaskMiniaturizable
                 backing:NSBackingStoreBuffered defer:NO];
@@ -247,6 +348,30 @@ WB_EXPORT void* WB_CALL wb_create(void* parent, const char* title, int width, in
 WB_EXPORT void* WB_CALL wb_handle(void* value) { return (__bridge void*)browser(value).view; }
 WB_EXPORT int WB_CALL wb_is_open(void* value) { return browser(value).open; }
 
+WB_EXPORT int WB_CALL wb_window_set_chrome(void* value, int custom) {
+    auto& state = browser(value);
+    WBWindow* window = state.window;
+    if (!state.open || !window) return fail("Custom chrome requires an open standalone window.");
+    if (custom) window.styleMask |= NSWindowStyleMaskFullSizeContentView;
+    else window.styleMask &= ~NSWindowStyleMaskFullSizeContentView;
+    window.titleVisibility = custom ? NSWindowTitleHidden : NSWindowTitleVisible;
+    window.titlebarAppearsTransparent = custom != 0;
+    window.movableByWindowBackground = NO;
+    [window standardWindowButton:NSWindowCloseButton].hidden = custom != 0;
+    [window standardWindowButton:NSWindowMiniaturizeButton].hidden = custom != 0;
+    [window standardWindowButton:NSWindowZoomButton].hidden = custom != 0;
+    return 1;
+}
+
+WB_EXPORT int WB_CALL wb_window_state(void* value) {
+    auto& state = browser(value);
+    if (!state.open || !state.window) {
+        fail("Window state requires an open standalone window.");
+        return -1;
+    }
+    return state.window.miniaturized ? 1 : [state.window isZoomed] ? 2 : 0;
+}
+
 WB_EXPORT int WB_CALL wb_window_action(void* value, int action, int argument) {
     @autoreleasepool {
         auto& state = browser(value);
@@ -264,6 +389,22 @@ WB_EXPORT int WB_CALL wb_window_action(void* value, int action, int argument) {
                 [state.window makeKeyAndOrderFront:nil];
                 [NSApp activateIgnoringOtherApps:YES];
                 return 1;
+            case 4:
+                [state.window miniaturize:nil];
+                return 1;
+            case 5:
+            case 6:
+                if (state.window.miniaturized) [state.window deminiaturize:nil];
+                if ([state.window isZoomed] != (action == 5)) [state.window zoom:nil];
+                return 1;
+            case 7: {
+                NSEvent* start = state.window.dragStart;
+                if (!start || !([NSEvent pressedMouseButtons] & 1))
+                    return fail("Dragging requires the left mouse button.");
+                state.window.dragStart = nil;
+                [state.window performWindowDragWithEvent:start];
+                return 1;
+            }
             case 10:
                 if (argument != 0 && argument != 1) return fail("Invalid close notification flag.");
                 state.notify_close = argument != 0;
@@ -305,6 +446,23 @@ WB_EXPORT int WB_CALL wb_show_owned_message_box(void* value, const char* message
     }
 }
 
+static void install_window_api(Browser& state, const char* origin) {
+    state.window_token = [@"wd-token:" stringByAppendingString:[NSUUID UUID].UUIDString];
+    [state.view.configuration.userContentController addUserScript:[[WKUserScript alloc]
+        initWithSource:[NSString stringWithUTF8String:window_script(origin, state.window != nil,
+            state.window_token.UTF8String).c_str()]
+        injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES]];
+}
+
+WB_EXPORT int WB_CALL wb_site_resource(void* value, const char* origin, const char* path,
+    const char* mime, const unsigned char* bytes, int length, const char* file) {
+    auto& state = browser(value);
+    bool first = state.site.origin.empty();
+    if (!state.site.add(origin, path, mime, bytes, length, file)) return 0;
+    if (first) install_window_api(state, origin);
+    return 1;
+}
+
 WB_EXPORT int WB_CALL wb_navigate(void* value, const char* content, int is_html) {
     @autoreleasepool {
         auto& state = browser(value);
@@ -332,6 +490,13 @@ WB_EXPORT int WB_CALL wb_set_file_access_root(void* value, const char* path) {
         state.file_access_root = [root URLByStandardizingPath];
         return 1;
     }
+}
+
+WB_EXPORT int WB_CALL wb_set_dev_origin(void* value, const char* origin) {
+    if (!origin) return fail("Missing development origin.");
+    browser(value).site.dev_origin = origin;
+    install_window_api(browser(value), origin);
+    return 1;
 }
 
 WB_EXPORT int WB_CALL wb_set_open_external_links(void* value, int enabled) {
@@ -380,6 +545,7 @@ WB_EXPORT void WB_CALL wb_destroy(void* value) {
     auto& state = browser(value);
     state.alive = false;
     state.delegate.owner = nullptr;
+    [state.delegate.fileTasks removeAllObjects];
     state.view.navigationDelegate = nil;
     [state.view.configuration.userContentController removeScriptMessageHandlerForName:@"external"];
     [state.view stopLoading];
