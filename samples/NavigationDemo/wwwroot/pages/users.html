@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>用户管理</title>
+<link rel="stylesheet" href="../css/style.css">
+<h1>用户管理</h1>
+<p>按姓名或角色筛选示例成员。</p>
+<section>
+  <input type="search" aria-label="搜索成员" placeholder="搜索成员">
+  <table>
+    <thead><tr><th>姓名</th><th>角色</th></tr></thead>
+    <tbody>
+      <tr><td>WivarynApps</td><td>管理员</td></tr>
+      <tr><td>Wivaryn.CLI</td><td>编辑</td></tr>
+      <tr><td>Wivaryn</td><td>编辑</td></tr>
+    </tbody>
+  </table>
+  <output hidden>没有匹配的成员</output>
+</section>
+<script>
+  document.querySelector('input').addEventListener('input', event => {
+    for (const row of document.querySelectorAll('tbody tr'))
+      row.hidden = !row.textContent.includes(event.target.value.trim());
+    document.querySelector('output').hidden = !!document.querySelector('tbody tr:not([hidden])');
+  });
+</script>
+</html>

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ApplicationManifest>..\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Wivaryn\Wivaryn.csproj" />
+    <EmbeddedResource Include="wwwroot\**\*" LogicalName="Wivaryn.Web/%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Update="wivaryn.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

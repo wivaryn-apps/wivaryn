@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>系统设置</title>
+<link rel="stylesheet" href="../css/style.css">
+<h1>系统设置</h1>
+<p>通过外层页面向 C# 请求当前运行环境。</p>
+<section>
+  <h2>主机信息</h2>
+  <button>获取运行环境</button>
+  <output></output>
+</section>
+<script>
+  const result = document.querySelector('output');
+  document.querySelector('button').addEventListener('click', () => {
+    result.textContent = '正在读取…';
+    parent.postMessage('host-info', '*');
+  });
+  window.addEventListener('message', event => {
+    if (event.source === parent) result.textContent = event.data;
+  });
+</script>
+</html>

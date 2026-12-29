@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>文件管理</title>
+<link rel="stylesheet" href="../css/style.css">
+<h1>文件管理</h1>
+<p>查看本地文件的名称和大小，不上传文件。</p>
+<section>
+  <input type="file" multiple aria-label="选择本地文件">
+  <ul></ul>
+</section>
+<script>
+  document.querySelector('input').addEventListener('change', event => {
+    const list = document.querySelector('ul');
+    list.replaceChildren();
+    for (const file of event.target.files) {
+      const item = document.createElement('li');
+      item.textContent = `${file.name} · ${file.size.toLocaleString()} 字节`;
+      list.append(item);
+    }
+  });
+</script>
+</html>

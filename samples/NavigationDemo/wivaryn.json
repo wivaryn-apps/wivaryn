@@ -1,0 +1,9 @@
+{
+  "title": "Wivaryn · 工作台",
+  "identifier": "com.wivaryn.navigation",
+  "browserCacheName": "browser-data",
+  "width": 1060,
+  "height": 720,
+  "enableDeveloperTools": true,
+  "enableDefaultContextMenu": false
+}
