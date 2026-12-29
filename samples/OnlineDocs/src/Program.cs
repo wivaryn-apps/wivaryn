@@ -11,7 +11,7 @@ internal static class Program
         {
             BrowserOptions options = BrowserOptions.Load();
             using var browser = new BrowserView(options);
-            if (browser.SupportsWindowManagement)
+            if (OperatingSystem.IsWindows() && browser.SupportsWindowManagement)
                 browser.SetWindowTheme(dark: false, backgroundRgb: 0xF5F7FA);
             bool docsNavigationStarted = false;
             browser.NavigationCompleted += (_, url) =>
