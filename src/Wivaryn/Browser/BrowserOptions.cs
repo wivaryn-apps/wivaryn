@@ -32,7 +32,7 @@ public sealed class BrowserOptions
     /// <summary>Opens user-activated HTTP(S) links in the system browser instead of this WebView.</summary>
     [JsonPropertyName("openExternalLinksInBrowser")]
     public bool OpenExternalLinksInBrowser { get; set; } = true;
-    /// <summary>Lets a standalone Windows page draw its title bar while retaining the native resize frame.</summary>
+    /// <summary>Lets the page draw the title bar of a standalone desktop window.</summary>
     [JsonPropertyName("useCustomTitleBar")]
     public bool UseCustomTitleBar { get; set; }
 

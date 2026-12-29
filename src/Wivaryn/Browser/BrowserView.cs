@@ -58,8 +58,6 @@ public sealed unsafe partial class BrowserView : IDisposable
         bool enableDeveloperTools = IsDeveloperToolsEnabled(options.EnableDeveloperTools);
         if (options.UseCustomTitleBar && embedded)
             throw new ArgumentException("A custom title bar requires a standalone window.", nameof(options));
-        if (options.UseCustomTitleBar && !OperatingSystem.IsWindows())
-            throw new PlatformNotSupportedException("Custom title bars currently require Windows.");
         if (OperatingSystem.IsMacOS() && options.HasCustomUserDataDirectory)
             throw new PlatformNotSupportedException(
                 "WKWebView manages its persistent data directory; use the application identifier to isolate macOS browser data.");
@@ -363,16 +361,15 @@ public sealed unsafe partial class BrowserView : IDisposable
                         break;
                     case 9:
                         if (_native != 0 && NativeMethods.IsOpen(_native) != 0)
-                        {
-                            var closing = new System.ComponentModel.CancelEventArgs();
-                            _closing?.Invoke(this, closing);
-                            if (!closing.Cancel && _native != 0 && NativeMethods.IsOpen(_native) != 0)
-                                Close();
-                        }
+                            RequestWindowClose();
                         break;
                     case 10:
                         if (_native != 0 && NativeMethods.IsOpen(_native) != 0)
                             WindowStateChanged?.Invoke(this, EventArgs.Empty);
+                        break;
+                    case 12:
+                        if (_native != 0 && NativeMethods.IsOpen(_native) != 0)
+                            HandleWebKitWindowRequest(notification.Text);
                         break;
                 }
             }
