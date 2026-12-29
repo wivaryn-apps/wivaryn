@@ -5,108 +5,122 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        var assembly = typeof(Program).Assembly;
-        using var htmlStream = assembly.GetManifestResourceStream("WivarynTemplate.IndexHtml")
-            ?? throw new InvalidOperationException("The embedded wwwroot/index.html is missing.");
-        using var reader = new StreamReader(htmlStream);
-        string html = reader.ReadToEnd();
-        using var logoStream = assembly.GetManifestResourceStream("WivarynTemplate.Logo")
-            ?? throw new InvalidOperationException("The embedded wwwroot/logo.png is missing.");
-        using var logoBytes = new MemoryStream();
-        logoStream.CopyTo(logoBytes);
-        html = html.Replace("src=\"logo.png\"",
-            $"src=\"data:image/png;base64,{Convert.ToBase64String(logoBytes.ToArray())}\"",
-            StringComparison.Ordinal);
-        // Relative URLs such as assets/video.mp4 resolve to the published assets folder next to the executable.
-        string assetRoot = AppContext.BaseDirectory;
-        html = WebPage.WithBaseDirectory(html, assetRoot);
-
-        string pagePath = Path.Combine(Path.GetTempPath(), $"Wivaryn-{Guid.NewGuid():N}.html");
-        File.WriteAllText(pagePath, html, new System.Text.UTF8Encoding(false));
-        try
-        {
-            BrowserOptions options = BrowserOptions.Load();
+        BrowserOptions options = BrowserOptions.Load();
+        Uri? devUrl = null;
 //-:cnd:noEmit
 #if DEBUG
-            options.EnableDeveloperTools = true;
+        options.EnableDeveloperTools = true;
+        if (Environment.GetEnvironmentVariable("WIVARYN_DEV_URL") is string address)
+            devUrl = new Uri(address, UriKind.Absolute);
 #endif
 //+:cnd:noEmit
-            using var browser = new BrowserView(options);
-            browser.AllowFileAccess(assetRoot);
-            TrayIcon? CreateTray()
+        bool smoke = args.Contains("--smoke-test");
+        if (smoke) options.UseCustomTitleBar = true;
+        using var browser = new BrowserView(options);
+        TrayIcon? CreateTray()
+        {
+            try
             {
-                try
+                return new TrayIcon(new TrayOptions
                 {
-                    return new TrayIcon(new TrayOptions
-                    {
-                        ToolTip = "Wivaryn",
-                        IconPath = options.GetPlatformIconPath(),
-                        IsTemplateIcon = false
-                    });
-                }
-                catch (InvalidOperationException exception) when (OperatingSystem.IsLinux())
+                    ToolTip = "Wivaryn",
+                    IconPath = options.GetPlatformIconPath(),
+                    IsTemplateIcon = false
+                });
+            }
+            catch (InvalidOperationException exception) when (OperatingSystem.IsLinux())
+            {
+                Console.Error.WriteLine($"System tray unavailable; closing the window will exit: {exception.Message}");
+                return null;
+            }
+        }
+        using var tray = CreateTray();
+        if (tray is not null)
+        {
+            void ShowWindow()
+            {
+                browser.Show();
+                try { browser.Activate(); }
+                catch (InvalidOperationException exception)
                 {
-                    Console.Error.WriteLine($"System tray unavailable; closing the window will exit: {exception.Message}");
-                    return null;
+                    Console.Error.WriteLine($"Could not activate the window: {exception.Message}");
                 }
             }
-            using var tray = CreateTray();
-            if (tray is not null)
+            var show = new TrayMenuItem("Show window");
+            show.Click += (_, _) => ShowWindow();
+            var quit = new TrayMenuItem("Quit");
+            quit.Click += (_, _) => browser.Close();
+            tray.SetMenu([show, quit]);
+            tray.Click += (_, _) => ShowWindow();
+            browser.Closing += (_, e) =>
             {
-                void ShowWindow()
+                e.Cancel = true;
+                browser.Hide();
+            };
+        }
+        using var timeout = new CancellationTokenSource();
+        bool passed = false;
+        if (smoke)
+        {
+            bool closeRequested = false;
+            browser.Closing += (_, e) => { closeRequested = true; e.Cancel = true; };
+            timeout.CancelAfter(TimeSpan.FromSeconds(20));
+            browser.Error += (_, message) => throw new InvalidOperationException(message);
+            browser.NavigationCompleted += (_, url) =>
+            {
+                var expected = devUrl ?? new Uri(OperatingSystem.IsWindows()
+                    ? "https://wivaryn.localhost/index.html" : "wivaryn://localhost/index.html");
+                if (devUrl is null)
                 {
-                    browser.Show();
-                    try { browser.Activate(); }
-                    catch (InvalidOperationException exception)
+                    var route = new Uri(expected, "/users/123?tab=1");
+                    if (new Uri(url) == expected)
                     {
-                        Console.Error.WriteLine($"Could not activate the window: {exception.Message}");
+                        browser.Navigate(route.AbsoluteUri);
+                        return;
                     }
+                    expected = route;
                 }
-                var show = new TrayMenuItem("Show window");
-                show.Click += (_, _) => ShowWindow();
-                var quit = new TrayMenuItem("Quit");
-                quit.Click += (_, _) => browser.Close();
-                tray.SetMenu([show, quit]);
-                tray.Click += (_, _) => ShowWindow();
-                browser.Closing += (_, e) =>
-                {
-                    e.Cancel = true;
-                    browser.Hide();
-                };
-            }
-            using var timeout = new CancellationTokenSource();
-            bool smoke = args.Contains("--smoke-test");
-            bool passed = false;
-            if (smoke)
-            {
-                timeout.CancelAfter(TimeSpan.FromSeconds(20));
-                browser.NavigationCompleted += (_, _) => browser.ExecuteJavaScript("""
+                if (new Uri(url) != expected)
+                    throw new InvalidOperationException($"Unexpected page URL: {url}");
+                browser.ExecuteJavaScript("""
                     const logo = document.getElementById('logo');
                     if (!logo || !document.querySelector('h1')?.textContent.includes('Hello Wivaryn')) {
                         window.external.sendMessage('wivaryn-demo-failed');
                     } else {
-                        logo.decode().then(
+                        void logo.decode().then(async () => {
+                            const api = window.wivaryn.window;
+                            await api.maximize();
+                            if (typeof await api.isMaximized() !== 'boolean') throw new Error('Invalid window state');
+                            await api.restore();
+                            await api.close();
+                            await api.show();
+                        }).then(
                             () => window.external.sendMessage('wivaryn-demo-ok'),
-                            () => window.external.sendMessage('wivaryn-demo-failed'));
+                            error => window.external.sendMessage('wivaryn-demo-failed: ' + error));
                     }
                     """);
-                browser.MessageReceived += (_, message) =>
-                {
-                    passed = message == "wivaryn-demo-ok";
-                    if (passed)
-                        Console.WriteLine(message);
-                    else
-                        Console.Error.WriteLine(message);
-                    browser.Close();
-                };
-            }
-            browser.Navigate(new Uri(pagePath).AbsoluteUri);
-            browser.Run(timeout.Token);
-            return smoke && !passed ? 1 : 0;
+            };
+            browser.MessageReceived += (_, message) =>
+            {
+                passed = closeRequested && message == "wivaryn-demo-ok";
+                if (passed)
+                    Console.WriteLine(message);
+                else if (!closeRequested && message == "wivaryn-demo-ok")
+                    Console.Error.WriteLine("The window close request did not reach the application.");
+                else
+                    Console.Error.WriteLine(message);
+                browser.Close();
+            };
         }
-        finally
+        if (devUrl is not null)
+            browser.NavigateToDevelopmentServer(devUrl);
+        else
         {
-            File.Delete(pagePath);
+            string external = Path.Combine(AppContext.BaseDirectory, "external");
+            browser.NavigateToEmbeddedSite(typeof(Program).Assembly, assetsDirectory: null,
+                externalDirectory: Directory.Exists(external) ? external : null);
         }
+        browser.Run(timeout.Token);
+        return smoke && !passed ? 1 : 0;
     }
 }

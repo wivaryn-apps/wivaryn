@@ -1,64 +1,100 @@
-# Wivaryn 应用
+# 运行你的 Wivaryn 应用
 
-这是一个使用 Wivaryn 在原生窗口中运行 Web 内容的 .NET 应用模板。
+在包含 `.csproj` 的项目目录打开终端。默认页面不需要 Node.js。
 
-## 项目地址
-
-- [GitHub](https://github.com/wivaryn-apps/wivaryn)
-- [AtomGit](https://atomgit.com/wivaryn-apps/wivaryn)
-- [Gitee](https://gitee.com/wivaryn-apps/wivaryn)
-
-## 运行
-
-`wwwroot/index.html` 嵌入程序，不会以源码形式出现在发布目录。页面、视频、音频等体积较大或需要按需读取的静态资源放在 `wwwroot/assets/`，构建和发布时会原样复制到可执行文件旁的 `assets/` 目录，运行时直接从磁盘读取，不占用启动时间；在 HTML 中用相对路径引用，例如 `<video src="assets/intro.mp4">`。启动时程序会为页面注入 `<base href>`，使相对 URL 以可执行文件所在目录为基准解析，因此页内锚点请使用脚本设置 `location.hash`，不要依赖 `href="#id"`。Release 发布还会嵌入默认配置和图标。需要覆盖配置时，在可执行文件旁放置完整的 `wivaryn.json`，它会替代内嵌配置。默认图标按内容缓存到用户目录，窗口与托盘共用。Debug 仍会复制配置和图片到输出目录。
-
-```powershell
-dotnet run
+```sh
+dotnet tool restore
+dotnet wivaryn dev
 ```
 
-关闭窗口后应用会留在系统托盘；激活托盘图标可显示窗口，右键菜单提供显示和退出操作。Linux 需要桌面环境支持 StatusNotifier 托盘；托盘宿主可能把单击或双击映射为激活，也可能将左键用于菜单，可选择菜单中的“Show window”。如果 Linux 托盘不可用，程序会输出错误，关闭窗口时直接退出。窗口激活还可能受到系统焦点策略限制。
+看到 **Hello Wivaryn** 桌面窗口后，打开 `wwwroot/index.html`，把 `<h1>Hello Wivaryn</h1>` 改成 `<h1>你好，桌面应用</h1>`。保存后，窗口会自动刷新。
 
-窗口标题、尺寸和常用选项可直接在项目根目录的 `wivaryn.json` 中修改；应用启动时会加载该文件并转换为 `BrowserOptions`。浏览器数据默认按项目程序集名隔离，也可在 JSON 中设置稳定的反向域名 `identifier` 和末级目录名 `browserCacheName`；Windows 和 Linux 还可通过 `userDataDirectory` 指定绝对或相对配置文件的完整存储路径。macOS 的 WKWebView 使用系统管理的持久化目录，按 `.app` 的 Bundle Identifier 隔离。模板自带单独的品牌图片 `logo.png` 和圆角白底应用图标 `app-icon.png` / `app-icon.ico`：通用 `icon` 用于 Linux 和 macOS，Windows 用 `winIcon` 指定 ICO 窗口图标；需要平台专属图标时可分别配置 `linuxIcon` 或 `macIcon`。
+- **停止开发**：在终端按 `Ctrl+C`。关闭窗口可能只是隐藏到托盘。托盘菜单的 **Show window** 可恢复窗口，**Quit** 可退出应用。
+- **只运行一次**：执行 `dotnet run` 或在 Visual Studio 中按 F5。此时读取打包进程序的页面，不启动开发服务，修改网页后需重新运行。
+- **同时在浏览器预览**：运行 `dotnet wivaryn dev --open-browser`。普通浏览器不能调用桌面窗口里的 C#，请回到应用里测试消息通信。
 
-| JSON 属性 | 默认值 | 含义 |
+## 改哪里？
+
+| 想做什么 | 修改位置 |
+|---|---|
+| 改页面、样式和交互 | `wwwroot/index.html`，也可以单独添加 CSS 和 JavaScript 文件 |
+| 改窗口标题和大小 | 在 `wivaryn.json` 中修改 `title`、`width`、`height`，重新运行 |
+| 改托盘菜单、启动逻辑或接收网页消息 | `src/Program.cs` |
+| 换页面 Logo | `wwwroot/logo.png` |
+| 换应用图标 | Windows 使用 `wwwroot/app-icon.ico`，macOS 和 Linux 使用 `wwwroot/app-icon.png` |
+
+更多选项见[窗口配置](https://wivaryn-apps.github.io/wivaryn/window/)和[网页与 C# 通信](https://wivaryn-apps.github.io/wivaryn/browser/#messages)。
+
+## 用 HTML 或 JS 控制窗口（Windows、macOS、Linux）
+
+把下面的标题栏放进 `wwwroot/index.html` 的 `<body>`，无需修改 C#。要替换系统标题栏，在 `wivaryn.json` 中设置 `"useCustomTitleBar": true` 并重启应用。
+
+```html
+<header data-wivaryn-drag>
+  我的应用
+  <button data-wivaryn-action="minimize">最小化</button>
+  <button data-wivaryn-action="toggle-maximize">最大化 / 还原</button>
+  <button data-wivaryn-action="close">关闭</button>
+</header>
+```
+
+按住标题栏可拖动，双击可切换最大化。关闭和点击系统关闭按钮一样，默认隐藏到托盘。也可以直接调用 `await wivaryn.window.toggleMaximize()`，或用 `await wivaryn.window.isMaximized()` 查询状态。TypeScript 项目请将根目录的 `wivaryn.d.ts` 纳入 `tsconfig.json` 的 `include`。
+
+仅应用内的内嵌站点和已配置的本机开发站点会自动注入 API。普通浏览器预览时请先判断 `window.wivaryn`。macOS 的最大化使用系统缩放，不进入全屏空间；Linux 的实际窗口状态和拖动行为由桌面窗口管理器决定。
+
+## 发布给其他人
+
+在目标系统上安装 [Native AOT 编译工具](https://learn.microsoft.com/zh-cn/dotnet/core/deploying/native-aot/#prerequisites)，停止开发服务后运行：
+
+```sh
+dotnet wivaryn build -o publish
+```
+
+打开项目下的 `publish` 目录。Windows 找 `.exe`，macOS 复制整个 `.app`，Linux 可选原生程序或 AppImage。`dotnet build` 只编译项目，不是上述发布命令。
+
+| 项目中的文件 | 在页面中引用 | 发布时 |
 |---|---|---|
-| `title` | `"Wivaryn"` | 原生窗口标题。 |
-| `width` | `1024` | 窗口创建时的初始宽度，必须为正数。 |
-| `height` | `768` | 窗口创建时的初始高度，必须为正数。 |
-| `enableDeveloperTools` | `false` | 是否启用 WebView 开发者工具；Debug 模板和 `build -devtools` 会额外启用。 |
-| `enableDefaultContextMenu` | `true` | 是否启用平台默认右键菜单。 |
-| `openExternalLinksInBrowser` | `true` | 用户点击 HTTP/HTTPS 链接时是否交给系统默认浏览器打开。 |
-| `useCustomTitleBar` | `false` | 是否在 Windows 独立窗口中启用网页自绘标题栏。 |
+| `wwwroot/assets/photo.png` | `<img src="/assets/photo.png" alt="照片">` | 嵌入程序 |
+| `wwwroot/external/intro.mp4` | `<video src="/external/intro.mp4" controls></video>` | 保留输出中的 `external/` 目录，一起分发 |
 
-创建项目时确认恢复[独立发布的 Wivaryn CLI NuGet 工具](https://www.nuget.org/packages/Wivaryn.Cli)；如未恢复，请在项目目录运行 `dotnet tool restore`。模板的工具清单指定了 CLI 版本，请将其提交到版本控制；其他开发者或 CI 执行 `dotnet tool restore` 即可恢复相同版本。已有项目可使用 `dotnet tool update Wivaryn.Cli --local --version <版本号>` 主动升级。
+默认发布的程序不启动本地 HTTP 服务，也不占用开发端口。页面、图标和 `wivaryn.json` 已嵌入程序。如果在可执行文件旁另放一份 `wivaryn.json`，它会**完整替换**内嵌配置，而不是只覆盖个别字段。
 
-安装后，在项目目录运行 `dotnet wivaryn dev` 启动开发，或运行 `dotnet wivaryn build` 发布应用。
+目标电脑仍需要系统网页组件：Windows 使用 WebView2，macOS 自带 WKWebView，Linux 需要 WebKitGTK 4.1，托盘还需要 AppIndicator。参见[部署说明](https://wivaryn-apps.github.io/wivaryn/deployment/#runtime)。
 
-CLI 以 .NET 8 为目标，未安装 .NET 8 时允许使用更高大版本运行时启动；应用本身仍需目标框架对应的 SDK 和运行时。默认模板目标为 `net8.0`，仅安装 .NET 11 时可在创建项目时指定 `--framework net11.0`。
+## 常见问题
 
-`dotnet wivaryn dev` 监听并运行开发构建，不会自动检查或升级 CLI；`dotnet wivaryn build` 默认以 Release 配置发布当前系统和架构的 NativeAOT 单文件，无需额外参数。`-r` 用于显式指定目标 RID，`-o` 用于自定义输出目录；跨系统或架构发布受 NativeAOT 支持范围和本机工具链限制，建议在对应目标系统上构建。部署到 Test、UAT 或 Prod 环境使用 `build`。
+- **提示端口被占用**：开发地址默认是 `http://127.0.0.1:24173`。把 `wivaryn.json` 的 `dev` 中的 `port` 改为空闲端口，例如 `24174`，再启动。`host` 只允许 `127.0.0.1` 或 `localhost`。
+- **每次都想打开浏览器**：把 `dev` 中的 `openBrowser` 改为 `true`，默认是 `false`。
+- **没有自动刷新**：确认用的是 `dotnet wivaryn dev`。若终端没有显示开发地址，请检查 `.config/dotnet-tools.json` 中的 CLI 是否支持该模板，再运行 `dotnet tool restore`。
+- **页面能打开，API 请求失败**：在[开发者工具](https://wivaryn-apps.github.io/wivaryn/browser/#developer-tools)中查看请求的 `Origin`。开发与发布使用不同地址，后端需要允许对应的[跨域请求](https://wivaryn-apps.github.io/wivaryn/browser/#cors)。
+- **子页面找不到图片**：使用 `/assets/photo.png` 这样的根路径。刷新 `/users/123` 之类的页面时，内置服务和内嵌站点会返回首页，缺失的静态资源不会返回首页。
 
-## 发布单文件
+## 可选：使用 Vite
 
-安装 CLI 后，在项目目录运行 `dotnet wivaryn build` 即可发布当前系统和架构的版本。CLI 默认选择当前系统和架构；`-o` 用于自定义输出目录，只有需要指定不同目标时才使用 `-r <RID>`。以下示例需在对应目标系统上运行。在 Windows x64 上只需自定义输出目录时，**无需指定 `-r`**：
+如果 Vite 已经在运行，直接连接它，把地址换成终端实际显示的本机地址：
 
-```powershell
-dotnet wivaryn build -o .\publish
+```sh
+dotnet wivaryn dev --dev-url http://127.0.0.1:5173
 ```
 
-Linux 和 macOS 上也**无需指定 `-r`**：
+也可以让 CLI 管理 Vite。先确认在 `.csproj` 所在目录能运行 `npm run dev` 和 `npm run build`。只替换 `wivaryn.json` 中的 `dev` 和 `build` 两节，保留其他配置：
 
-```bash
-dotnet wivaryn build -o ./publish
+```json
+{
+  "dev": {
+    "beforeDevCommand": "npm run dev -- --host 127.0.0.1 --port 5173 --strictPort",
+    "devUrl": "http://127.0.0.1:5173",
+    "openBrowser": false
+  },
+  "build": {
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "dist"
+  }
+}
 ```
 
-未安装 CLI 时，也可在项目目录运行 `dotnet publish -c Release -r <RID> -o <输出目录>`。
+- `dotnet wivaryn dev` 会等待 Vite 就绪，最多 60 秒。按 `Ctrl+C` 停止它启动的服务。传入 `--dev-url` 会跳过启动命令。
+- `dotnet wivaryn build` 会先构建前端，再从 `dist` 打包。确认构建后存在 `dist/index.html`，外置文件放到 `dist/external/`。桌面图标仍放在 `wwwroot`。
+- 这些命令在项目目录中执行，只运行可信配置。直接执行 `dotnet run` 或 `dotnet publish` 不会运行这些前端命令。
 
-Windows 目标机必须安装 Microsoft Edge WebView2 Runtime；macOS 使用系统自带的 WKWebView，无需额外安装；Linux 运行前需要安装 WebKitGTK 4.1。详情见[部署文档](https://wivaryn-apps.github.io/wivaryn/deployment/)。
-
-在本机 Linux 桌面上，`dotnet wivaryn dev` 和 `dotnet wivaryn build` 会自动注册应用菜单和程序坞图标。部署到其他机器或移动程序后，如需注册图标，请在 `build` 生成的 `wivaryn-linux-desktop` 目录中运行 `sh install-linux.sh /应用的绝对路径/可执行文件名`。
-
-模板的 Debug 构建默认启用开发者工具，包括 Visual Studio F5 和默认的 `dotnet run`；Release 默认关闭，需要时可用 `dotnet wivaryn build -devtools` 显式开启。Windows 可按 F12 或 Ctrl+Shift+I，Linux 可按 Ctrl+Shift+I。macOS 13.3 或更高版本可通过 Safari 的“开发”菜单检查应用 WebView；使用 `dotnet wivaryn dev` 或 `dotnet wivaryn build -devtools` 时也可按 Command+Option+I。快捷键使用 CLI 自带的 WebKit 私有 API，因此启用该选项的 macOS 构建不适用于 Mac App Store；普通 Release 不含该开发库。更多信息见 [Wivaryn 文档](https://wivaryn-apps.github.io/wivaryn/browser/#developer-tools)。
-
-
-模板 demo 将 `BrowserOptions.OpenExternalLinksInBrowser` 设为 `true`，因此点击页面中的[Wivaryn 使用文档](https://wivaryn-apps.github.io/wivaryn/)和项目链接会交给系统默认浏览器打开。
+[使用文档](https://wivaryn-apps.github.io/wivaryn/) · [GitHub](https://github.com/wivaryn-apps/wivaryn) · [AtomGit](https://atomgit.com/wivaryn-apps/wivaryn) · [Gitee](https://gitee.com/wivaryn-apps/wivaryn)

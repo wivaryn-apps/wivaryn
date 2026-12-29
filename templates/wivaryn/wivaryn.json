@@ -1,5 +1,16 @@
 {
   "title": "Wivaryn",
+  "dev": {
+    "host": "127.0.0.1",
+    "port": 24173,
+    "openBrowser": false,
+    "beforeDevCommand": null,
+    "devUrl": null
+  },
+  "build": {
+    "beforeBuildCommand": null,
+    "frontendDist": "wwwroot"
+  },
   "browserCacheName": "browser-data",
   "width": 1024,
   "height": 768,
