@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json;
 
 namespace Wivaryn;
 
@@ -25,13 +26,13 @@ public sealed unsafe partial class BrowserView
 {
     private EventHandler<CancelEventArgs>? _closing;
 
-    /// <summary>Whether this is a standalone Windows window with the native window API available.</summary>
+    /// <summary>Whether this standalone window supports custom chrome, state changes and dragging.</summary>
     public bool SupportsWindowManagement
     {
         get
         {
             VerifyAccess();
-            return !_embedded && OperatingSystem.IsWindows() && (NativeMethods.Features() & 2) != 0;
+            return !_embedded && (NativeMethods.Features() & 2) != 0;
         }
     }
 
@@ -132,14 +133,61 @@ public sealed unsafe partial class BrowserView
     {
         if (backgroundRgb > 0xFFFFFF) throw new ArgumentOutOfRangeException(nameof(backgroundRgb));
         VerifyWindowSupport();
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException("Window themes require Windows.");
         if ((NativeMethods.Features() & 8) == 0)
             throw new PlatformNotSupportedException("Window themes require an updated native bridge.");
         Check(NativeMethods.WindowSetTheme(_native, dark ? 1 : 0, backgroundRgb, followSystem ? 1 : 0));
     }
 
+    private void RequestWindowClose()
+    {
+        var closing = new CancelEventArgs();
+        _closing?.Invoke(this, closing);
+        if (!closing.Cancel && _native != 0 && NativeMethods.IsOpen(_native) != 0)
+            Close();
+    }
+
+    private void HandleWebKitWindowRequest(string request)
+    {
+        int split = request.LastIndexOf(':');
+        if (split < 1 || !request.StartsWith("wd-window-v1:", StringComparison.Ordinal))
+            throw new InvalidOperationException("Invalid window request.");
+        string command = request[(split + 1)..];
+        string result = "ok";
+        try
+        {
+            switch (command)
+            {
+                case "show": Show(); break;
+                case "hide": Hide(); break;
+                case "minimize": Minimize(); break;
+                case "maximize": Maximize(); break;
+                case "restore": Restore(); break;
+                case "begin-drag": BeginDrag(); break;
+                case "is-maximized": result = WindowState == BrowserWindowState.Maximized ? "true" : "false"; break;
+                case "toggle-maximize":
+                    if (WindowState == BrowserWindowState.Maximized) Restore();
+                    else Maximize();
+                    break;
+                case "close": break;
+                default: result = "error"; break;
+            }
+        }
+        catch (InvalidOperationException exception)
+        {
+            result = "error:" + exception.Message;
+        }
+        string reply = JsonSerializer.Serialize(request[..(split + 1)] + result, BridgeJsonContext.Default.String);
+        ExecuteJavaScript($"window.dispatchEvent(new CustomEvent('wd-window-reply',{{detail:{reply}}}));void 0;");
+        if (command == "close") RequestWindowClose();
+    }
+
     private void PerformWindowAction(int action, int argument = 0)
     {
         VerifyWindowSupport();
+        if (!OperatingSystem.IsWindows() && action is 8 or 9 or 11)
+            throw new PlatformNotSupportedException("This window operation requires Windows.");
         Check(NativeMethods.WindowAction(_native, action, argument));
     }
 
@@ -162,6 +210,6 @@ public sealed unsafe partial class BrowserView
         VerifyAccess();
         if (!SupportsWindowManagement)
             throw new PlatformNotSupportedException(
-                "Window management requires a standalone Windows window and an updated native bridge.");
+                "Window management requires a standalone window and an updated native bridge.");
     }
 }
