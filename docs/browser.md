@@ -43,7 +43,7 @@ Windows 程序入口需要 `[STAThread]`。`Navigate` 会在当前 WebView 中�
 | `BrowserCacheName` | 不设置 | Windows/Linux 的应用数据目录下可选的浏览器数据文件夹名称 |
 | `UserDataDirectory` | 按平台和应用标识自动生成 | WebView 用户数据目录；Windows 和 Linux 可显式设置，Windows WebView2 需要可写 |
 
-浏览器的 Cookie、网站存储和缓存按应用标识隔离。目录规则以及 JSON 覆盖方式见[窗口配置](window.md#wivarynjson-属性)。macOS WKWebView 的持久化目录由系统管理，应用标识通过 macOS `.app` 的 Bundle Identifier 区分数据；它不支持用 `UserDataDirectory` 指定任意物理路径。
+浏览器的 Cookie、网站存储和缓存按应用标识隔离。目录规则以及 JSON 覆盖方式见[窗口配置](window.md#window-options)。macOS WKWebView 的持久化目录由系统管理，应用标识通过 macOS `.app` 的 Bundle Identifier 区分数据；它不支持用 `UserDataDirectory` 指定任意物理路径。
 
 ### 原生消息框
 
@@ -90,7 +90,7 @@ browser.Navigate("https://example.com");
 
 `Navigate` 要求绝对 URL。对于任意远程网页，页面可访问互联网，行为由页面本身和 WebView 决定。
 
-[OnlineDocs 示例](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/OnlineDocs/Program.cs)先加载本地 HTML 提示页，再导航到在线文档，并将 `OpenExternalLinksInBrowser` 设为 `false`，使用户点击的 HTTP/HTTPS 链接在当前 WebView 中打开。Windows 上还使用 `SetWindowTheme` 设置与提示页一致的背景色；该方法也会影响共用同一 WebView2 配置的 WebView 颜色方案。页面加载仍依赖网络和 WebView，提示页不能保证完全消除初始空白。
+[OnlineDocs 示例](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/OnlineDocs/src/Program.cs)先加载本地 HTML 提示页，再导航到在线文档，并将 `OpenExternalLinksInBrowser` 设为 `false`，使用户点击的 HTTP/HTTPS 链接在当前 WebView 中打开。Windows 上还使用 `SetWindowTheme` 设置与提示页一致的背景色；该方法也会影响共用同一 WebView2 配置的 WebView 颜色方案。页面加载仍依赖网络和 WebView，提示页不能保证完全消除初始空白。
 
 ### 加载内存中的 HTML
 
@@ -105,7 +105,36 @@ browser.NavigateToHtml("""
     """);
 ```
 
-这是直接加载 HTML 字符串的简便方式。若应用包含多个本地文件，建议使用有资源目录和显式命令白名单的 [`LocalApplication`](local-app.md)，而不要把前端文件拼成一个超长字符串。
+单个提示页可以直接写成 HTML 字符串。包含 CSS、图片或 JavaScript 文件的应用，建议使用下面的内嵌站点。若需要在 Windows 上按名称注册允许网页调用的 C# 命令，参见 [LocalApplication](local-app.md)。
+
+### 加载内嵌站点 {#embedded-site}
+
+新版模板已包含下面的加载逻辑，直接修改 `wwwroot` 即可。`0.2.0-preview` 模板使用旧的文件加载方式，不适用下方的站点地址。
+
+新项目模板使用 `NavigateToEmbeddedSite`，在首次导航前注册程序集中的 `Wivaryn.Web/` 资源，入口为 `index.html`。Windows 使用 WebView2 拦截 `https://wivaryn.localhost/`，macOS 和 Linux 使用 WebKit 的 `wivaryn://localhost/`。同一平台每次启动使用固定地址，不启动 HTTP 服务、不监听端口、不生成临时 HTML。
+
+```csharp
+using var browser = new BrowserView(options);
+string external = Path.Combine(AppContext.BaseDirectory, "external");
+browser.NavigateToEmbeddedSite(typeof(Program).Assembly, assetsDirectory: null,
+    externalDirectory: Directory.Exists(external) ? external : null);
+```
+
+站点保留普通浏览器的消息通信和外部链接行为，不会启用 `LocalApplication` 的命令白名单和导航限制。只发布可信内容。可选的外置目录在注册时枚举，跳过符号链接和目录联接，文件内容在请求时读取。不要在该目录放置私密配置。
+
+### 跨域 API 请求 {#cors}
+
+如果开发时能访问 API，发布后却报跨域错误，请打开[开发者工具](#developer-tools)，在网络面板比较两次请求的 `Origin`。后端需要分别允许受信任的开发和发布来源。
+
+固定地址便于配置后端白名单，不会取消 `fetch` 或 Axios 的 CORS 检查。例如 Windows 内嵌站点访问不同源的 API 时，后端可返回以下响应头（不带末尾斜杠）：
+
+```http
+Access-Control-Allow-Origin: https://wivaryn.localhost
+```
+
+使用自定义请求头或非简单请求时，后端还需正确响应 `OPTIONS` 预检。macOS 和 Linux 的自定义协议应以实际请求的 `Origin` 为准，不要直接放行 `null`。开发模式默认使用 `http://127.0.0.1:24173`，以终端显示的实际来源为准。
+
+固定来源不是应用身份凭证，API 仍需独立认证。使用同一浏览器数据目录的内嵌站点可能共享同源存储，不同应用应使用独立的数据目录。原随机来源下的网页存储不会自动迁移。`LoadApplication` 的隔离来源不受此更改影响。
 
 ### 读取可执行文件旁的本地资源
 
@@ -117,19 +146,23 @@ browser.AllowFileAccess(AppContext.BaseDirectory);
 browser.Navigate(new Uri(pagePath).AbsoluteUri);
 ```
 
-该目录必须是绝对路径。macOS 上若页面本身位于该目录之外（例如写入临时目录的页面），读取范围会放宽到两者的共同父目录。新项目模板以此方式让嵌入的 `index.html` 引用发布到可执行文件旁的 `assets/` 资源。
+该目录必须是绝对路径。macOS 上若页面本身位于该目录之外（例如写入临时目录的页面），读取范围会放宽到两者的共同父目录。内嵌站点不需要调用 `AllowFileAccess`。
 
-新项目模板中，将视频或其他需要从磁盘读取的文件放入 `wwwroot/assets/`。构建和发布会保留目录结构：资源会复制到可执行文件旁的 `assets/` 目录。模板会将可执行文件所在目录设为页面相对 URL 的基准，因此在 `wwwroot/index.html` 中用相对路径引用即可，不要写开发机上的绝对路径。例如，`wwwroot/assets/video.mp4` 会复制为可执行文件旁的 `assets/video.mp4`，页面中这样引用：
+### 如何放置图片和视频 {#external-files}
+
+新版模板会把 `wwwroot/assets/` 中的图片、样式和脚本打包进应用。需要单独替换的视频放在 `wwwroot/external/`，发布时一起分发 `external/` 目录。如果配置了 `build.frontendDist`，请在该目录下安排同样的文件结构。
+
+旧模板（例如 `0.2.0-preview`）把 `wwwroot/assets/` 复制到外部。迁移到新版时，把需要保持外置的文件移到 `external/` 并更新页面中的引用。手动调用旧的 `assetsDirectory` 重载时，挂载路径仍是 `/assets/`。
+
+例如，在单页应用里刷新 `/orders/42`，如果没有对应文件，内置开发服务和内嵌站点会返回 `index.html`，地址保持不变。这只适用于末段没有扩展名的页面导航。缺失的脚本、`/assets/`、`/external/` 下的文件以及普通 `fetch` 请求仍返回 404。为避免嵌套路由改变资源地址，使用以 `/` 开头的路径：
 
 ```html
-<video src="assets/video.mp4" controls></video>
-<img src="assets/image.png" alt="">
-<audio src="assets/audio.mp3" controls></audio>
+<video src="/external/video.mp4" controls></video>
+<img src="/assets/image.png" alt="">
+<audio src="/external/audio.mp3" controls></audio>
 ```
 
-其他类型文件也可用相同的相对路径按需引用。
-
-## JavaScript 与 C# 双向通信
+## JavaScript 与 C# 双向通信 {#messages}
 
 前端可以通过 `window.external.sendMessage` 向 .NET 发送字符串。C# 通过 `MessageReceived` 接收；发送回网页时，C# 调用 `SendMessage`，网页通过 `message` 事件接收。
 
@@ -197,4 +230,4 @@ await browser.SendMessageAsync("后台任务已完成");
 
 `BrowserView.CreateEmbedded(parentHandle, options)` 可将 WebView 创建为现有原生窗口的子窗口。嵌入模式由宿主负责消息循环，并定期调用 `ProcessEvents()`；它不能调用独立窗口的 `Run()`。
 
-自定义标题栏、窗口状态管理、拖拽/缩放等原生窗口 API 目前要求独立 Windows 窗口。调用平台限定 API 前，可以通过 `SupportsWindowManagement` 等能力属性判断支持情况。具体用法见[窗口大小与自定义标题栏](window.md)。
+Windows、macOS 和 Linux 独立窗口均可使用自定义标题栏、窗口状态管理和拖动功能。可通过 `SupportsWindowManagement` 判断基本窗口管理能力。前端用法和平台差异见[窗口大小与自定义标题栏](window.md)。
