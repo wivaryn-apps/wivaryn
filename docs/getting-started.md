@@ -1,145 +1,152 @@
 # 快速开始
 
-本页将从安装项目模板开始，创建并运行第一个 Wivaryn 应用。
+跟着前 3 步，创建一个显示 **Hello Wivaryn** 的桌面窗口，再把页面改成自己的内容。默认项目不需要 Node.js，也不用下载 Wivaryn 源码。
 
-## 1. 准备环境
+## 1. 检查运行环境 {#install-dotnet-sdk}
 
-需要安装：
-
-- .NET SDK 8、9、10 或 11（选择不低于项目目标框架的版本）。
-- Windows：需要 Microsoft Edge WebView2 Runtime。大多数 Windows 10/11 设备已安装；如果目标机没有，请从 [微软 WebView2 下载页](https://developer.microsoft.com/microsoft-edge/webview2/)下载并安装。
-- Linux：WebKitGTK 4.1；使用系统托盘时还需要 AppIndicator 运行时。
-- macOS：系统自带 WKWebView。
-
-### 安装 .NET SDK {#install-dotnet-sdk}
-
-先检查 SDK 版本：
+打开终端，查看 .NET SDK 版本：
 
 ```sh
 dotnet --version
-dotnet --list-sdks
 ```
 
-如果命令不可用或没有可用的 SDK，请从 [.NET 下载页面](https://dotnet.microsoft.com/download/dotnet)安装适合操作系统和架构的 **SDK** 8、9、10 或 11，然后重新打开终端检查。SDK 版本不能低于项目目标框架；模板默认目标框架是 .NET 8。
+如果没有显示版本号，先安装 [.NET SDK](https://dotnet.microsoft.com/download/dotnet) 8、9、10 或 11，然后重新打开终端。请选 **SDK**，只安装 Runtime 不能创建项目。
 
-**开发和构建需要 SDK**：仅安装 Runtime 无法安装模板或构建项目；SDK 已包含对应版本的 Runtime。只运行应用时，通常只需兼容的 Runtime；默认模板允许使用更高主版本的运行时。NativeAOT 发布的应用通常无需另装 .NET Runtime，但仍需满足系统 WebView 等平台依赖。
+| 系统 | 还需要准备什么 |
+|---|---|
+| Windows | 大多数设备已有 WebView2。缺少时安装 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。 |
+| macOS | 系统自带 WKWebView。模板默认开启调试工具，调试时需要 macOS 13.3 或更高版本。 |
+| Linux | 在图形桌面中运行，安装 [WebKitGTK 4.1 和托盘依赖](deployment.md#runtime)。 |
 
-如果提示找不到 `dotnet`，请检查安装是否完成以及 `PATH` 是否包含 .NET 安装目录。如果已安装 SDK 但 `dotnet --version` 仍报错，请查看当前目录或其上级目录是否有 `global.json` 限制 SDK 版本。运行本仓库示例时，根目录的 `global.json` 要求 10.0.400 或更高的 10.0 正式版 SDK。
+## 2. 安装模板
 
-也可以使用微软的跨平台工具 [dotnetup](https://learn.microsoft.com/dotnet/core/tools/dotnetup/getting-started)安装和管理 SDK；该工具目前处于公开预览。请按官方说明安装 `dotnetup` 并运行 `dotnetup init`，选择需要的 SDK 版本。Windows 默认的 `everywhere` 模式会修改系统 `PATH` 并可能影响已有 .NET 安装；如需避免这些影响，可在自定义设置中选择 `shell` 模式。完成设置后重新打开终端验证。
+**按上一步的版本号只选一条命令。** 下面的命令会安装最新可用模板，包括预览版。
 
-Windows 上创建 WebView 的线程必须是 STA 线程；模板已在 `Main` 上标记 `[STAThread]`。如果手动创建入口点，也要保留此特性。
+**SDK 9.0.200 及以上（包括 10 和 11）：**
 
-## 2. 安装模板并创建项目
-
-根据 `dotnet --version` 显示的 SDK 版本，选择以下命令安装最新模板包，包括预览版：
-
-```bash
-# .NET SDK 8 或 9
-dotnet new install 'Wivaryn::*-*'
-
-# .NET SDK 10 或 11
-dotnet new install 'Wivaryn@*-*'
+```sh
+dotnet new install "Wivaryn@*-*"
 ```
 
-SDK 9.0.200 及以上也支持 `@`，可使用后一条命令避免 `::` 弃用提示。
+**SDK 8 或低于 9.0.200 的 SDK 9：**
 
-Windows、Linux 和 macOS 上均可使用以下命令创建项目：
+```sh
+dotnet new install "Wivaryn::*-*"
+```
+
+## 3. 创建、运行并修改首页
+
+在你准备存放项目的目录执行以下命令。如果提示是否运行 `dotnet tool restore`，可选择允许，它会下载项目指定的命令行工具。
 
 ```sh
 dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp
-```
-
-`-n` 用于指定生成的项目名称，`-o` 用于指定输出目录；请将 `MyWivarynApp` 替换为自己的项目名称。
-
-默认目标框架为 .NET 8。在 Windows、Linux 和 macOS 上，都可以用 `--framework` 选择其他受支持框架；请确认已安装不低于目标框架版本的 SDK：
-
-```sh
-dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net9.0
-dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net10.0
-dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net11.0
-```
-
-已有项目可在项目目录中添加或更新到最新兼容版本（包含预览版）：
-
-```powershell
-dotnet add package Wivaryn --prerelease
-```
-
-命令会将选中的版本写入项目文件；后续更新需要重新运行命令。
-
-进入项目目录：
-
-```sh
 cd MyWivarynApp
+dotnet run
 ```
 
-开发时运行热重载：
+看到 **Hello Wivaryn** 窗口就成功了。使用 Visual Studio 时，也可以打开生成的 `MyWivarynApp.csproj`，按 **F5** 运行。
+
+1. 退出应用。关闭窗口后如果程序还在托盘里，打开托盘菜单，选择 **Quit**。选择 **Show window** 可以重新显示窗口。
+2. 打开 `wwwroot/index.html`，将 `<h1>Hello Wivaryn</h1>` 改成 `<h1>我的第一个应用</h1>`，保存。
+3. 在同一项目目录再次运行 `dotnet run`。窗口中应显示新的文字。
+
+| 想修改什么 | 在哪里改 |
+|---|---|
+| 页面内容、样式、按钮 | `wwwroot/index.html` |
+| 窗口标题、宽高和图标 | [项目根目录的 `wivaryn.json`](window.md) |
+| 启动逻辑、托盘菜单、接收网页消息 | [`src/Program.cs`](browser.md#messages) |
+
+模板默认使用 .NET 8。如果希望新项目使用 .NET 10，在创建命令末尾加 `--framework net10.0`。也可以选 `net9.0` 或 `net11.0`，SDK 版本不能低于所选版本。
+
+## 4. 开发时自动刷新 {#command-line-tools}
+
+以下命令都在**包含 `.csproj` 的目录**运行。第一条恢复项目指定的 [Wivaryn CLI](https://www.nuget.org/packages/Wivaryn.Cli)，第二条启动应用并监听文件变化。
 
 ```sh
-dotnet wivaryn dev
-```
-
-发布 NativeAOT 单文件：
-
-```sh
-dotnet wivaryn build
-```
-
-模板默认启用 NativeAOT，并将前端文件嵌入应用。应用使用系统 WebView，无需打包 Chromium 内核，因此发布包更小。修改网页后重新运行即可验证界面。
-
-### 使用命令行工具 {#command-line-tools}
-
-创建项目时确认安装[独立发布的 Wivaryn CLI NuGet 工具](https://www.nuget.org/packages/Wivaryn.Cli)，即可在项目目录使用以下命令。Visual Studio 用户也可以直接按 F5 运行，不需要安装 CLI。CLI 以 .NET 8 为目标，未安装 .NET 8 时允许使用更高大版本运行时启动；应用本身仍需目标框架对应的 SDK 和运行时：
-
-```powershell
-dotnet wivaryn dev
-dotnet wivaryn build
-```
-
-`dev` 调用 `dotnet watch run`；`build` 调用 `dotnet publish -c Release`，默认使用模板配置的当前平台 RID，生成 NativeAOT 单文件。可传入 `-r` 指定目标 RID、`-o` 指定输出目录。macOS 上，`build` 会自动将发布结果打包为 `<输出目录>/<项目名>.app`，并根据 `wivaryn.json` 的 `macIcon`（或 `icon`）生成 Finder 图标；默认模板已配置示例图标。
-
-Linux x64 / ARM64 上，默认模板会同时生成 ELF 和 AppImage。CLI 按架构自动还原 NuGet 工具包，无需手动安装 `appimagetool`。可用 `--format elf` 或 `--format appimage` 只发布一种格式。详见 [Linux 发布：ELF 和 AppImage](deployment.md#linux-publish)。
-
-Test、UAT、Prod 部署都使用 `build`。新模板的 Debug 构建默认启用开发者工具，Release 默认关闭；需要时可用 `dotnet wivaryn build -devtools` 显式启用。启用该选项的 macOS 构建包含 WebKit 私有 API helper，不适用于 Mac App Store。
-
-模板工具清单指定了 CLI 版本；如果创建项目时未恢复 CLI，可在项目目录手动恢复。也可在确认兼容后指定版本更新：
-
-```powershell
-# 恢复清单中指定的版本
 dotnet tool restore
-
-# 更新到指定版本
-dotnet tool update Wivaryn.Cli --local --version <版本号>
+dotnet wivaryn dev
 ```
 
-检出已有项目后，可运行 `dotnet tool restore` 恢复项目指定的 CLI 版本。
+按 **Ctrl+C** 停止开发服务。只关闭窗口不会停止文件监听。修改 C# 代码时，`dotnet watch` 会尝试热重载，部分改动需要重启。
 
-维护者发布 Wivaryn 包前，应在仓库的 [Directory.Build.props](https://github.com/wivaryn-apps/wivaryn/blob/main/Directory.Build.props) 中设置已发布、兼容的 `WivarynCliVersion`。打包时该版本写入模板的工具清单；发布工作流会验证模板能恢复并启动该 CLI。
+> **先确认模板版本。** 如果 `wivaryn.json` 没有 `dev` 和 `build` 两节（例如 NuGet 的 `0.2.0-preview` 模板），仍可使用 `dotnet run`。下面的内置开发服务和 Vite 配置需要配套的新版模板、框架和 CLI。用 `dotnet wivaryn dev --help` 查看是否支持 `--dev-url`。仅更新 CLI 不会改写已生成的项目。
 
-## 3. 运行仓库示例和模板项目
+新版模板默认在 `http://127.0.0.1:24173` 提供页面。修改 `wwwroot/index.html` 并保存，桌面窗口和已打开的浏览器页面会自动刷新。
 
-克隆仓库后，可在仓库根目录运行：
+| 需要 | 做法 |
+|---|---|
+| 同时打开系统浏览器 | `dotnet wivaryn dev --open-browser`。浏览器可预览页面，但不能调用桌面窗口里的 C#。 |
+| 每次都打开浏览器 | 把 `wivaryn.json` 的 `dev` 中的 `openBrowser` 改为 `true`。 |
+| 端口已被占用 | 把 `dev` 中的 `port` 改成空闲端口，例如 `24174`，再启动。`host` 只支持 `127.0.0.1` 或 `localhost`。 |
+| 不启动开发服务 | 使用 `dotnet run` 或 F5，修改网页后重新运行。 |
 
-```powershell
-dotnet run --project .\samples\OnlineDocs\OnlineDocs.csproj
-dotnet run --project .\samples\Standalone\Standalone.csproj
-dotnet run --project .\samples\TrayDemo\TrayDemo.csproj
-dotnet run --project .\templates\wivaryn\WivarynTemplate.csproj
-dotnet run --project .\samples\CustomWindow\CustomWindow.csproj
+## 5. 发布给其他人 {#publish}
+
+先停止开发服务，按[发布指南](deployment.md#publish)安装当前系统需要的编译工具。在项目目录执行：
+
+```sh
+dotnet wivaryn build -o publish
 ```
 
-`OnlineDocs` 加载在线 Wivaryn 使用文档，需要网络连接。`CustomWindow` 示例使用 Windows 专属能力。`OnlineDocs`、`Standalone`、`TrayDemo` 和模板项目是跨平台的，但各平台仍需要对应的 WebView/桌面运行时。运行 NativeAOT 项目时，首次构建可能需要本机平台的 C/C++ 编译工具链。
+打开项目下的 `publish` 目录。Windows 运行 `MyWivarynApp.exe`，macOS 打开 `MyWivarynApp.app`，Linux 运行 `MyWivarynApp` 或 [AppImage](deployment.md#linux-publish)。如果有外置文件夹，记得一起复制。发布后的应用不需要开发服务器。
+
+## 可选：接入 Vue、React 等 Vite 项目 {#vite}
+
+**只写 HTML、CSS 和 JavaScript 可以跳过本节。** 下面两种方式任选一种。
+
+**已有正在运行的 Vite 服务：** 保持前端终端打开，在 Wivaryn 项目目录运行以下命令，把地址替换为 Vite 打印的实际地址：
+
+```sh
+dotnet wivaryn dev --dev-url http://127.0.0.1:5173
+```
+
+**让 CLI 自动启动和构建 Vite：** 以下示例假设 `package.json` 与 `.csproj` 在同一目录，前端依赖已安装，并且 `npm run dev` 和 `npm run build` 可单独运行。只替换 `wivaryn.json` 中的 `dev` 和 `build` 两节，保留其他窗口配置。
+
+```json
+{
+  "dev": {
+    "beforeDevCommand": "npm run dev -- --host 127.0.0.1 --port 5173 --strictPort",
+    "devUrl": "http://127.0.0.1:5173"
+  },
+  "build": {
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "dist"
+  }
+}
+```
+
+- `dotnet wivaryn dev` 先启动 Vite，最多等待 60 秒，服务就绪后打开窗口。前端热更新由 Vite 处理。按 Ctrl+C 会停止 CLI 启动的服务。指定 `--dev-url` 则跳过启动命令。
+- `dotnet wivaryn build -o publish` 先执行 `npm run build`，再打包 `dist`。`frontendDist` 必须指向包含 `index.html` 的项目子目录，不需要把文件复制到 `wwwroot`。
+- 若启动超时，检查终端中 Vite 的地址与 `devUrl` 是否一致。只支持本机 HTTP(S) 地址。两个命令都在项目目录中通过系统 Shell 执行，请先确认配置可信。
+
+## 可选：已有 .NET 项目或仓库示例
+
+为已有 .NET 项目添加 WebView，可以在项目目录运行 `dotnet add package Wivaryn --prerelease`，再参考[创建窗口](browser.md)。这不会生成模板或安装 CLI。
+
+只想看示例可以直接[浏览示例代码](index.md#samples)。如果已克隆仓库，在仓库根目录运行下面任意一条命令。仓库使用 `global.json` 选择 SDK，需要 10.0.400 或更高的 10.0 正式版 SDK。
+
+```sh
+dotnet run --project samples/OnlineDocs
+dotnet run --project samples/Standalone
+dotnet run --project samples/TrayDemo
+dotnet run --project samples/CustomWindow
+```
+
+`OnlineDocs` 加载在线 Wivaryn 使用文档，需要网络连接。`CustomWindow` 演示如何用 HTML 和 JavaScript [自定义标题栏](window.md)。这些示例和模板项目均为跨平台应用，各平台仍需要对应的 WebView/桌面运行时。运行 NativeAOT 项目时，首次构建可能需要本机平台的 C/C++ 编译工具链。
 
 仓库示例和新模板的 Debug 构建默认启用开发者工具。启用开发者工具时，macOS 需要 13.3 或更高版本。各平台的打开方式和生产环境注意事项见[开发者工具](browser.md#developer-tools)。
 
-## 4. 下一步
+## 下一步
 
 - 想加载远程网页或直接提供 HTML：阅读[浏览器窗口与消息通信](browser.md)。
-- 想把 HTML、CSS、JavaScript 随应用一起发布，并调用 C#：阅读[本地 Web 应用与命令](local-app.md)。
+- 想让网页调用 C#：跨平台使用[双向消息](browser.md#messages)，Windows 还可使用[带白名单的命令](local-app.md)。
 - 准备分发程序：阅读[托盘、发布与平台说明](deployment.md)。
 
 ## 常见创建问题
+
+### 找不到 `dotnet wivaryn` 命令
+
+确认当前目录包含 `.csproj` 和 `.config/dotnet-tools.json`，运行 `dotnet tool restore`。如果项目没有工具清单，先执行 `dotnet new tool-manifest`，再执行 `dotnet tool install Wivaryn.Cli --local --prerelease`。这只安装命令行工具，不会改写项目源码。
 
 ### `No templates or subcommands found`
 
@@ -155,7 +162,7 @@ dotnet new list wivaryn
 
 执行 `dotnet --list-sdks` 检查 SDK。目标 `net10.0` 或 `net11.0` 时，机器必须安装相应版本或更高版本的 SDK；仅安装运行时不够。
 
-使用 SDK 10.0.400 发布 NativeAOT 时，模板为 .NET 8、9、10 分别选择 8.0.34、9.0.23、10.0.16，以避开 GHSA-p3jp-9v83-76w9。显式指定的 `RuntimeFrameworkVersion` 优先。正式版 .NET 11 已包含修复，使用 SDK 默认补丁版本。仓库根目录的 `global.json` 选择 SDK 10；验证 .NET 11 时，请在仓库外生成项目并切换到该目录运行 `dotnet --version`，确认使用 SDK 11 或更高版本。
+如果已安装正确的 SDK，重新打开终端，在项目目录运行 `dotnet --version`。若版本仍不符合预期，检查当前目录或上级目录的 `global.json` 是否限定了 SDK 版本。
 
 ### 发布提示引用的 `src\Wivaryn\Wivaryn.csproj` 不存在
 
