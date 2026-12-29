@@ -1,141 +1,68 @@
 <div align="center">
-  <img src="docs/images/cover.png" alt="Wivaryn 跨平台 Web 桌面应用横幅" width="100%">
+  <img src="https://raw.githubusercontent.com/wivaryn-apps/wivaryn/main/docs/images/cover.png" alt="Wivaryn 跨平台 Web 桌面应用横幅" width="100%">
   <h1><a href="https://wivaryn-apps.github.io/wivaryn/">Wivaryn</a></h1>
 </div>
 
 [![NuGet downloads](https://img.shields.io/nuget/dt/wivaryn?label=NuGet%20downloads)](https://www.nuget.org/packages/wivaryn)
 
-`Wivaryn` 是面向 .NET 8、9、10、11 的跨平台 Web 桌面应用框架。它使用系统自带的 WebView，在原生窗口中运行 HTML、CSS 和 JavaScript，并提供托盘图标以及 C# 与网页之间的消息通信。
+用 **HTML、CSS 和 JavaScript 写界面，用 C# 处理业务和系统托盘**。Wivaryn 支持 Windows、macOS 和 Linux。
+
+**Hello Wivaryn 示例原生编译后，三个平台的发布体积都只有几 MB。** 默认模板通过 Native AOT 裁剪未使用的代码，并复用系统 WebView，无需随应用打包 Chromium。
+
+| 平台 | 发布产物 | 实测大小（约） |
+|---|---|---:|
+| Windows x64 | `.exe`（.NET 8、Release） | **4.8 MB** |
+| Linux x64 | 可执行文件 | **4.0 MB** |
+| macOS Arm64 | `.app` 应用包 | **6.3 MB** |
+
+实际体积随目标平台、编译配置、依赖和前端资源而变。
 
 项目地址：[GitHub](https://github.com/wivaryn-apps/wivaryn) · [AtomGit](https://atomgit.com/wivaryn-apps/wivaryn) · [Gitee](https://gitee.com/wivaryn-apps/wivaryn)
 
 相关项目：[WPFDevelopers（Windows 客户端开发）](https://github.com/WPFDevelopersOrg/WPFDevelopers) · [WPFDevelopers.Avalonia（跨平台原生开发）](https://github.com/WPFDevelopersOrg/WPFDevelopers.Avalonia)
 
-详细使用教程：[Wivaryn 文档](https://wivaryn-apps.github.io/wivaryn/)
+[快速开始](https://wivaryn-apps.github.io/wivaryn/getting-started/) · [接入 Vite](https://wivaryn-apps.github.io/wivaryn/getting-started/#vite) · [网页与 C# 通信](https://wivaryn-apps.github.io/wivaryn/browser/) · [发布指南](https://wivaryn-apps.github.io/wivaryn/deployment/#publish)
 
-**轻量化发布**：在模板项目中运行 `dotnet wivaryn build`，即可通过 NativeAOT 生成原生应用。Wivaryn 使用系统 WebView，无需随应用打包 Chromium 内核，显著减小分发包体积。
+## 运行第一个应用
 
-命令行工具 [Wivaryn CLI](https://www.nuget.org/packages/Wivaryn.Cli) 独立维护和发布；使用方法见[快速开始](docs/getting-started.md#command-line-tools)。
+不用克隆仓库，也不用安装 Node.js。先安装 [.NET SDK](https://dotnet.microsoft.com/download/dotnet)（8、9、10 或 11），运行 `dotnet --version` 查看版本。Windows 需要 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)，macOS 自带 WKWebView，Linux 需要 [WebKitGTK 和托盘依赖](https://wivaryn-apps.github.io/wivaryn/deployment/#runtime)。
 
-| 平台 | WebView |
+**Linux 音视频播放**：WebKitGTK 使用系统的 GStreamer。应用需要播放 H.264 视频时，目标机器可能还需要安装解码插件。参见 [Ubuntu/Debian 安装与排查步骤](https://wivaryn-apps.github.io/wivaryn/deployment/#linux-media)。
+
+**1. 安装模板。** 根据 SDK 版本只运行一条命令，以下命令包含预览版：
+
+| SDK 版本 | 安装命令 |
 |---|---|
-| Windows | WebView2 |
-| macOS | WKWebView |
-| Linux | WebKitGTK 4.1 |
+| 9.0.200 及以上（含 10、11） | `dotnet new install "Wivaryn@*-*"` |
+| 8 或更早的 9.0 SDK | `dotnet new install "Wivaryn::*-*"` |
 
-## 安装模板
-
-先运行 `dotnet --version` 检查 SDK 版本。如果命令不可用或没有可用的 SDK，请从 [.NET 下载页面](https://dotnet.microsoft.com/download/dotnet)安装 .NET SDK 8、9、10 或 11，选择不低于项目目标框架的版本，然后重新打开终端检查。模板默认目标框架为 .NET 8。
-
-**开发和构建需要 SDK**：仅安装 Runtime 无法安装模板或构建项目；SDK 已包含对应版本的 Runtime。只运行应用时，通常只需兼容的 Runtime；NativeAOT 发布的应用通常无需另装 .NET Runtime，但仍需满足系统 WebView 等平台依赖。安装问题请参阅[安装与排障](docs/getting-started.md#install-dotnet-sdk)。
-
-根据 `dotnet --version` 显示的 SDK 版本，选择以下命令安装最新模板（包含预览版）：
-
-```bash
-# .NET SDK 8 或 9
-dotnet new install 'Wivaryn::*-*'
-
-# .NET SDK 10 或 11
-dotnet new install 'Wivaryn@*-*'
-```
-
-SDK 9.0.200 及以上也支持 `@`，可使用后一条命令避免 `::` 弃用提示。
-
-Windows、Linux 和 macOS 上均可使用以下命令创建项目：
+**2. 创建并运行。** 在准备存放项目的目录打开终端。如果提示是否还原项目工具，选择允许。
 
 ```sh
 dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp
-```
-
-`-n` 用于指定生成的项目名称，`-o` 用于指定输出目录；请将 `MyWivarynApp` 替换为自己的项目名称。
-
-`MyWivarynApp` 和 `./MyWivarynApp` 都表示当前目录下的普通目录。bash/zsh 中不要使用未加引号的 `.\MyWivarynApp`，否则可能创建隐藏目录 `.MyWivarynApp`；可用 `ls -a` 查看。
-
-已有项目可以在项目目录中添加或更新到最新兼容版本（包含预览版）：
-
-```powershell
-dotnet add package Wivaryn --prerelease
-```
-
-该命令会将选中的版本写入项目文件；后续更新需要重新运行命令。
-
-模板默认目标框架为 .NET 8。在 Windows、Linux 和 macOS 上，都可以用 `--framework` 选择 .NET 9、10 或 11；请先安装不低于目标框架版本的 .NET SDK：
-
-```sh
-dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net9.0
-dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net10.0
-dotnet new wivaryn -n MyWivarynApp -o MyWivarynApp --framework net11.0
-```
-
-进入项目目录：
-
-```sh
 cd MyWivarynApp
+dotnet run
 ```
 
-开发时运行热重载：
+看到 **Hello Wivaryn** 桌面窗口就说明运行成功。关闭窗口后如果应用仍在托盘中，从托盘菜单选择 **Quit** 退出。
 
-```sh
-dotnet wivaryn dev
-```
+**3. 修改界面。** 把 `wwwroot/index.html` 中的 `Hello Wivaryn` 改成自己的标题，再运行 `dotnet run`。窗口标题和尺寸在 `wivaryn.json` 中设置，C# 入口是 `src/Program.cs`。
 
-发布 NativeAOT 单文件：
+## 开发与发布
 
-```sh
-dotnet wivaryn build
-```
+在包含 `.csproj` 的项目目录运行以下命令。第一次使用 [Wivaryn CLI](https://www.nuget.org/packages/Wivaryn.Cli) 或刚从其他电脑检出项目时，先执行 `dotnet tool restore`。
 
-`dotnet build` 是常规编译，不会生成单文件。模板已启用 NativeAOT；安装 [Wivaryn CLI](docs/getting-started.md#command-line-tools) 后，在项目目录运行 `dotnet wivaryn build` 即可发布当前系统和架构的版本，无需指定 `-r` 或 `-o`。`-r` 用于显式指定目标 RID，`-o` 用于自定义输出目录。Windows 生成 `.exe`，macOS 生成 `.app` 应用包。跨系统或架构发布受 NativeAOT 支持范围和本机工具链限制，建议在对应目标系统上构建。
+| 想做什么 | 命令 |
+|---|---|
+| 开发时监听文件变化 | `dotnet wivaryn dev`，按 `Ctrl+C` 停止 |
+| 发布到项目下的 `publish` 目录 | `dotnet wivaryn build -o publish` |
+| 查看当前工具支持的选项 | `dotnet wivaryn dev --help` |
 
-**Linux x64 / ARM64**：默认模板只需执行一次 `dotnet wivaryn build`，即可生成原生 ELF 和便于分发的 AppImage。以 .NET 8、Linux x64 为例：
+**`dotnet build` 只编译，不是发布命令。** 首次发布前请安装 [Native AOT 编译工具](https://learn.microsoft.com/zh-cn/dotnet/core/deploying/native-aot/#prerequisites)。在目标系统上发布：Windows 找 `MyWivarynApp.exe`，macOS 找 `MyWivarynApp.app`，Linux 找 `MyWivarynApp` 或 `.AppImage`。如果有外置资源，请一起分发。
 
-```text
-bin/Release/net8.0/linux-x64/publish/
-├── MyWivarynApp
-└── MyWivarynApp.AppImage
-```
+已有 .NET 项目只想添加窗口？运行 `dotnet add package Wivaryn --prerelease`，再按[浏览器窗口示例](https://wivaryn-apps.github.io/wivaryn/browser/)编写入口。这不会生成模板文件。
 
-CLI 通过 NuGet 按架构还原 AppImage 工具包并复用缓存。使用 `dotnet wivaryn build --format elf` 可跳过工具包还原，使用 `dotnet wivaryn build --format appimage` 则必须成功生成 AppImage。
-
-编译当前环境可用的版本：
-
-```sh
-dotnet wivaryn build
-```
-
-在 Windows x64 上，只需自定义输出目录时，**无需指定 `-r`**：
-
-```powershell
-dotnet wivaryn build -o .\publish
-```
-
-在 Linux 或 macOS 上也一样，**无需指定 `-r`**；CLI 会自动选择当前系统和架构：
-
-```bash
-dotnet wivaryn build -o ./publish
-```
-
-只有需要显式指定不同的目标系统或架构时，才使用 `-r <RID>`；跨系统或架构发布受 NativeAOT 支持范围和本机工具链限制。
-
-未安装 CLI 时，也可在项目目录运行 `dotnet publish -c Release -r <RID> -o <输出目录>`。
-
-Windows 目标机必须有 Microsoft Edge WebView2 Runtime；macOS 使用系统自带的 WKWebView，无需额外安装；Linux 运行前需安装 WebKitGTK 4.1，使用系统托盘时还需要 AppIndicator 运行时。
-
-Ubuntu 上若出现 `/snap/core20/.../libpthread.so.0` 与 `GLIBC_PRIVATE` 错误，说明 WebKit 子进程加载了不兼容的 Snap 库；虚拟机中还可能出现 DRI2/DRI3 渲染警告。处理步骤见[Linux / Ubuntu 启动排障](docs/getting-started.md#linux-ubuntu-startup)。
-
-## 命令行工具
-
-使用 Visual Studio 时，直接按 **F5** 即可运行项目，无需安装 CLI。
-
-如果使用命令行，创建项目时选择安装 Wivaryn CLI，然后在项目目录运行以下命令：
-
-| 用途 | 命令 |
-| --- | --- |
-| 本地开发，自动检测代码变化 | `dotnet wivaryn dev` |
-| 发布当前平台的应用 | `dotnet wivaryn build` |
-| 升级 Wivaryn CLI | `dotnet wivaryn update` |
-
-手动安装、发布参数和 macOS 打包说明见[快速开始](docs/getting-started.md#command-line-tools)。
+## 显示原生消息框
 
 跨平台原生消息框由 `NativeMessageBox` 提供。浏览器后端无法初始化时，框架会自动显示错误提示；Linux 桌面提示依赖 `zenity` 或 `kdialog`，无可用图形提示工具时错误会写入标准错误输出。
 
@@ -177,12 +104,13 @@ using var browser = new BrowserView(new BrowserOptions
 
 | 示例 | 内容 |
 |---|---|
-| [OnlineDocs](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/OnlineDocs/Program.cs) | 在原生窗口中加载在线 Wivaryn 使用文档 |
-| [Standalone](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/Standalone/Program.cs) | Web 页面、音视频及 C# / JavaScript 消息通信 |
-| [TrayDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/TrayDemo/Program.cs) | Web 窗口、系统托盘、菜单和事件（关闭窗口后可从托盘菜单退出） |
-| [NativeMessageBoxDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/NativeMessageBoxDemo/Program.cs) | 原生警告框、应用图标和系统托盘 |
+| [OnlineDocs](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/OnlineDocs/src/Program.cs) | 在原生窗口中加载在线 Wivaryn 使用文档 |
+| [Standalone](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/Standalone/src/Program.cs) | Web 页面、音视频及 C# / JavaScript 消息通信 |
+| [TrayDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/TrayDemo/src/Program.cs) | Web 窗口、系统托盘、菜单和事件（关闭窗口后可从托盘菜单退出） |
+| [NativeMessageBoxDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/NativeMessageBoxDemo/src/Program.cs) | 原生警告框、应用图标和系统托盘 |
 | [WivarynTemplate](https://github.com/wivaryn-apps/wivaryn/blob/main/templates/wivaryn/WivarynTemplate.csproj) | 模板项目，展示嵌入的网页和 Logo |
-| [CustomWindow](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/CustomWindow/Program.cs) | 自定义标题栏、窗口控制及桌面客户端界面（Windows，仅界面演示） |
+| [CustomWindow](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/CustomWindow/src/Program.cs) | 跨平台自定义标题栏、HTML 窗口按钮和 JS 状态查询（仅界面演示） |
+| [NavigationDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/NavigationDemo/src/Program.cs) | 固定侧边菜单、iframe 多页切换、页面状态保留和 C# 消息转发 |
 
 ### 界面截图
 
@@ -220,7 +148,11 @@ using var browser = new BrowserView(new BrowserOptions
 
 ![CustomWindow 示例截图](https://raw.githubusercontent.com/wivaryn-apps/wivaryn/main/docs/images/CustomWindow.png)
 
-所有示例和模板都从各自的 `wivaryn.json` 加载浏览器配置。`OnlineDocs`、`Standalone`、`TrayDemo` 和 `CustomWindow` 使用本地 Wivaryn 项目编译当前托管 API，并通过 NuGet 包取得原生桥接资产；包版本由 `Directory.Build.props` 统一指定。`NativeMessageBoxDemo` 也引用本地源码：Linux 上运行时会自动构建最新的原生桥接库；Windows 和 macOS 需先构建桥接库，Windows 可运行 `.\scripts\build-native.ps1`。
+### 从源码运行示例
+
+以下命令仅适用于已克隆仓库的开发者。请在仓库根目录运行，不是在刚创建的应用目录运行。
+
+`OnlineDocs`、`Standalone`、`TrayDemo` 和 `CustomWindow` 从 NuGet 获取原生库。`NativeMessageBoxDemo` 在 Linux 上会自动构建原生库；Windows 和 macOS 需要先构建，Windows 可运行 `.\scripts\build-native.ps1`。
 
 Linux 自动构建需要 CMake、C++ 编译器、pkg-config 和 WebKitGTK/AppIndicator 开发包。Ubuntu/Debian 可安装：
 
@@ -230,28 +162,27 @@ sudo apt install cmake g++ pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libayat
 
 虚拟机中的 DRI/EGL 警告与原生消息框无关。
 
-然后运行示例：
+任选一个示例运行：
+
+```sh
+dotnet run --project samples/OnlineDocs
+dotnet run --project samples/Standalone
+dotnet run --project samples/TrayDemo
+dotnet run --project samples/NativeMessageBoxDemo
+dotnet run --project samples/CustomWindow
+```
+
+`CustomWindow` 的[标题栏](samples/CustomWindow/wwwroot/index.html)使用 `data-wivaryn-drag` 和 `data-wivaryn-action`，通过 [JS](samples/CustomWindow/wwwroot/js/app.js) 查询最大化状态。拖动、双击、最小化、最大化和关闭支持三个桌面平台。Windows 还演示了右键系统菜单和八方向缩放。
+
+`NavigationDemo` 使用本地源码和支持内嵌站点的原生桥接库。要用本地桥接运行这两个示例，Windows 下在仓库根目录运行：
 
 ```powershell
-dotnet run --project .\samples\OnlineDocs\OnlineDocs.csproj
-dotnet run --project .\samples\Standalone\Standalone.csproj
-dotnet run --project .\samples\TrayDemo\TrayDemo.csproj
-dotnet run --project .\samples\NativeMessageBoxDemo\NativeMessageBoxDemo.csproj
-dotnet run --project .\templates\wivaryn\WivarynTemplate.csproj
-dotnet run --project .\samples\CustomWindow\CustomWindow.csproj
+.\scripts\build-native.ps1
+dotnet run --project .\samples\CustomWindow -p:WivarynUseLocalSource=true
+dotnet run --project .\samples\NavigationDemo -p:WivarynUseLocalSource=true
 ```
 
-Linux/macOS 可运行跨平台的 `OnlineDocs`、`Standalone`、`TrayDemo`、`NativeMessageBoxDemo` 示例和模板项目：
-
-```bash
-dotnet run --project ./samples/OnlineDocs/OnlineDocs.csproj
-dotnet run --project ./samples/Standalone/Standalone.csproj
-dotnet run --project ./samples/TrayDemo/TrayDemo.csproj
-dotnet run --project ./samples/NativeMessageBoxDemo/NativeMessageBoxDemo.csproj
-dotnet run --project ./templates/wivaryn/WivarynTemplate.csproj
-```
-
-Windows 目标机必须有 Microsoft Edge WebView2 Runtime；若未安装，请从[微软 WebView2 下载页](https://developer.microsoft.com/microsoft-edge/webview2/)下载并安装。Windows、macOS 和 Linux 均已经过运行验证。GitHub Actions 会构建 Windows x64、macOS x64/arm64 和 Linux x64/arm64 原生桥接库，并检查 NuGet 包中的平台资产；其中 macOS 使用 macOS 15 构建，Linux 使用 Ubuntu 24.04 构建。这些构建环境并非兼容系统版本的完整列表，分发前仍应在目标系统上验证。
+在工作台写下草稿，切换到系统设置并点击“获取运行环境”，再返回工作台。外层页面不刷新，每个子页首次打开时才创建 iframe，草稿会保留到窗口关闭或页面刷新。HTML、CSS 和 JavaScript 均嵌入程序，不需要启动本地服务器。
 
 ## 基于 Wivaryn 的应用
 
