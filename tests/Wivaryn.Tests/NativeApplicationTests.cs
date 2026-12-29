@@ -1,3 +1,6 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using System.Text.Json;
 using Xunit;
 
@@ -5,6 +8,188 @@ namespace Wivaryn.Tests;
 
 public sealed class NativeApplicationTests
 {
+    [NativeFact]
+    public void DevelopmentWindowApiIsAvailableAtStartupAndLimitedToItsOrigin() => NativeLifecycleTests.RunSta(() =>
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var server = ServePage();
+        using var view = new BrowserView();
+        bool denied = false;
+        var messages = new List<string>();
+        view.Error += (_, error) =>
+        {
+            Assert.Contains("untrusted document", error);
+            denied = true;
+        };
+        view.MessageReceived += (_, message) =>
+        {
+            messages.Add(message);
+            if (messages.Count == 1)
+                view.NavigateToHtml("""
+                    <script>
+                      chrome.webview.postMessage('wd-window-v1:test:1:maximize');
+                      window.external.sendMessage(typeof window.wivaryn);
+                    </script>
+                    """);
+            else view.Close();
+        };
+        view.NavigateToDevelopmentServer(new Uri($"http://{listener.LocalEndpoint}/"));
+        view.Run(timeout.Token);
+        server.GetAwaiter().GetResult();
+        Assert.Equal(new[] { "function", "undefined" }, messages);
+        Assert.True(denied);
+
+        async Task ServePage()
+        {
+            using var client = await listener.AcceptTcpClientAsync(timeout.Token);
+            using var stream = client.GetStream();
+            using var reader = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
+            while (await reader.ReadLineAsync(timeout.Token) is { Length: > 0 }) { }
+            const string page = "<script>window.external.sendMessage(typeof window.wivaryn?.window.maximize)</script>";
+            await stream.WriteAsync(Encoding.ASCII.GetBytes(
+                $"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {page.Length}\r\nConnection: close\r\n\r\n{page}"), timeout.Token);
+        }
+    });
+
+    [NativeFact]
+    public void EmbeddedWindowApiHandlesTitleBarAndCancelableClose() => NativeLifecycleTests.RunSta(() =>
+    {
+        using var view = new BrowserView(new BrowserOptions { UseCustomTitleBar = true });
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        bool closing = false;
+        string? result = null;
+        view.Closing += (_, e) => { closing = true; e.Cancel = true; };
+        view.MessageReceived += (_, message) => { result = message; view.Close(); };
+        view.NavigationCompleted += (_, _) => view.ExecuteJavaScript("""
+            (async () => {
+                const api = wivaryn.window;
+                document.body.innerHTML = `<header data-wivaryn-drag>
+                    <button data-wivaryn-action="toggle-maximize"><span>Toggle</span></button></header>`;
+                document.querySelector('span').click();
+                const maximized = await api.isMaximized();
+                document.querySelector('header').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+                const restored = !await api.isMaximized();
+                await api.minimize();
+                await api.restore();
+                await api.close();
+                window.external.sendMessage([maximized, restored, await api.isMaximized()].join('|'));
+            })().catch(error => window.external.sendMessage(String(error)));
+            """);
+        view.NavigateToEmbeddedSite(typeof(NativeApplicationTests).Assembly);
+        view.Run(timeout.Token);
+        Assert.Equal("true|true|false", result);
+        Assert.True(closing);
+    });
+
+    [NativeFact]
+    public void EmbeddedSiteFallsBackOnlyForPageNavigation() => NativeLifecycleTests.RunSta(() =>
+    {
+        using var view = new BrowserView();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        string? result = null;
+        view.MessageReceived += (_, message) => { result = message; view.Close(); };
+        view.NavigationCompleted += (_, url) =>
+        {
+            if (url.EndsWith("/index.html", StringComparison.Ordinal))
+                view.ExecuteJavaScript("location.href = '/users/123?tab=1';");
+            else
+                view.ExecuteJavaScript("""
+                    (async () => {
+                        const missing = await fetch('/users/123');
+                        const file = await fetch('/missing.js');
+                        const external = await import('/external/test.mjs');
+                        window.external.sendMessage([location.pathname, document.querySelector('h1').textContent,
+                            missing.status, file.status, external.default].join('|'));
+                    })().catch(e => window.external.sendMessage(String(e)));
+                    """);
+        };
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(directory.FullName, "test.mjs"), "export default 'mounted';");
+            view.NavigateToEmbeddedSite(typeof(NativeApplicationTests).Assembly, null, directory.FullName);
+            view.Run(timeout.Token);
+            Assert.Equal("/users/123|Hello Wivaryn|404|404|mounted", result);
+        }
+        finally { directory.Delete(true); }
+    });
+
+    [NativeFact]
+    public void EmbeddedSiteUsesStableOriginAndHonorsApiCorsPolicy() => NativeLifecycleTests.RunSta(() =>
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var api = ServeRequests();
+        using var view = new BrowserView();
+        string? result = null;
+        view.MessageReceived += (_, message) => { result = message; view.Close(); };
+        view.NavigationCompleted += (_, _) => view.ExecuteJavaScript($$"""
+            (async () => {
+                const api = 'http://127.0.0.1:{{port}}';
+                const allowed = await fetch(api + '/allowed').then(r => r.text());
+                const denied = await fetch(api + '/denied').then(() => 'readable', () => 'blocked');
+                window.external.sendMessage(`${allowed}|${denied}`);
+            })().catch(e => window.external.sendMessage(String(e)));
+            """);
+        view.NavigateToEmbeddedSite(typeof(NativeApplicationTests).Assembly);
+        view.Run(timeout.Token);
+        Assert.Equal("ok|blocked", result);
+        api.GetAwaiter().GetResult();
+
+        async Task ServeRequests()
+        {
+            foreach (string path in new[] { "/allowed", "/denied" })
+            {
+                using var client = await listener.AcceptTcpClientAsync(timeout.Token);
+                using var stream = client.GetStream();
+                using var reader = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
+                string? request = await reader.ReadLineAsync(timeout.Token);
+                var headers = new List<string>();
+                while (await reader.ReadLineAsync(timeout.Token) is { Length: > 0 } line)
+                    headers.Add(line);
+                string cors = path == "/allowed" ? "Access-Control-Allow-Origin: https://wivaryn.localhost\r\n" : "";
+                await stream.WriteAsync(Encoding.ASCII.GetBytes(
+                    $"HTTP/1.1 200 OK\r\n{cors}Content-Length: 2\r\nConnection: close\r\n\r\nok"), timeout.Token);
+                Assert.Equal($"GET {path} HTTP/1.1", request);
+                Assert.Contains(headers, h => h.Equals("Origin: https://wivaryn.localhost", StringComparison.OrdinalIgnoreCase));
+            }
+        }
+    });
+
+    [NativeFact]
+    public void EmbeddedSiteServesOnlyRegisteredResourcesWithoutAFilePage() => NativeLifecycleTests.RunSta(() =>
+    {
+        using var view = new BrowserView();
+        string? result = null;
+        view.MessageReceived += (_, message) => { result = message; view.Close(); };
+        view.NavigationCompleted += (_, _) => view.ExecuteJavaScript("""
+            (async () => {
+                await document.getElementById('logo').decode();
+                const image = await fetch('logo.png?v=1');
+                const external = await import('./assets/site%20test.mjs');
+                const missing = await fetch('/wivaryn.json');
+                window.external.sendMessage([location.protocol, location.port,
+                    image.headers.get('Content-Type'), external.default, missing.status].join('|'));
+            })().catch(e => window.external.sendMessage(String(e)));
+            """);
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            string module = Path.Combine(directory.FullName, "site test.mjs");
+            File.WriteAllText(module, "export default 'initial';");
+            view.NavigateToEmbeddedSite(typeof(NativeApplicationTests).Assembly, directory.FullName);
+            File.WriteAllText(module, "export default 'on demand';");
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            view.Run(timeout.Token);
+            Assert.Equal("https:||image/png|on demand|404", result);
+        }
+        finally { directory.Delete(true); }
+    });
+
     [NativeFact]
     public void CanceledNavigationDoesNotRaiseError() => NativeLifecycleTests.RunSta(() =>
     {
