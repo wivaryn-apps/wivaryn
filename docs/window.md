@@ -1,10 +1,12 @@
 # 窗口大小与自定义标题栏
 
-Wivaryn 可以在创建窗口时设置标题和初始大小；Windows 独立窗口还支持自定义标题栏和原生窗口控制。本文的窗口管理示例应在创建 `BrowserView` 的 UI 线程上调用。
+Wivaryn 可以在创建窗口时设置标题和初始大小；Windows、macOS 和 Linux 独立窗口还支持自定义标题栏和原生窗口控制。本文的 C# 窗口管理示例应在创建 `BrowserView` 的 UI 线程上调用。
 
 ## 设置标题与初始大小
 
-创建窗口时通过 `BrowserOptions` 指定：
+**使用模板时**，直接修改项目根目录 `wivaryn.json` 中的 `title`、`width` 和 `height`，保存后重新运行。`dev` 和 `build` 由[命令行工具](getting-started.md#command-line-tools)使用，不是窗口属性。
+
+**自己创建窗口时**，可以通过 `BrowserOptions` 指定：
 
 ```csharp
 using var browser = new BrowserView(new BrowserOptions
@@ -41,7 +43,7 @@ using var browser = new BrowserView(options);
 
 多平台项目通常只需配置通用 `icon` 和 Windows 格式覆盖 `winIcon`。模板将网页品牌图 `logo.png` 与带白色圆角背景的应用图标 `app-icon.png` / `app-icon.ico` 分开；Linux 和 macOS 在未配置 `linuxIcon`、`macIcon` 时会回退使用 `icon`，macOS 的 [`dotnet wivaryn build`](https://www.nuget.org/packages/Wivaryn.Cli) 也会用它生成 `.app` 的 Finder 图标。`winIcon` 覆盖 Windows 上的通用图标，因为 Windows 窗口图标目前要求 `.ico`。只有需要某个平台使用不同图片时，才设置 `linuxIcon` 或 `macIcon`。
 
-### `wivaryn.json` 属性
+### `wivaryn.json` 属性 {#window-options}
 
 | JSON 属性 | C# 属性 | 默认值 | 含义 |
 |---|---|---|---|
@@ -54,7 +56,7 @@ using var browser = new BrowserView(options);
 | `enableDeveloperTools` | `EnableDeveloperTools` | `false` | 是否启用 WebView 开发者工具。模板的 Debug 构建会额外启用此开关，Release 可通过 `dotnet wivaryn build -devtools` 启用。 |
 | `enableDefaultContextMenu` | `EnableDefaultContextMenu` | `true` | 是否启用 WebView 平台默认右键菜单，例如复制、粘贴和页面检查相关能力。 |
 | `openExternalLinksInBrowser` | `OpenExternalLinksInBrowser` | `true` | 用户点击 HTTP/HTTPS 链接时，是否交给系统默认浏览器打开；仅影响用户导航，不影响代码主动调用的 `Navigate`。 |
-| `useCustomTitleBar` | `UseCustomTitleBar` | `false` | 是否让网页绘制 Windows 独立窗口标题栏，同时保留原生调整大小边框。仅支持 Windows 独立窗口，不支持嵌入式 WebView、macOS 和 Linux。 |
+| `useCustomTitleBar` | `UseCustomTitleBar` | `false` | 是否让网页绘制独立窗口标题栏。支持 Windows、macOS 和 Linux，不支持嵌入式 WebView。 |
 | `icon` | `IconPath` | 不设置 | 平台通用回退图标：Windows 需为 `.ico`；Linux 使用 GdkPixbuf 支持的图片；macOS 用于 Dock，并在 [CLI 打包](https://www.nuget.org/packages/Wivaryn.Cli)时用于 Finder 图标。 |
 | `winIcon` | `WindowsIconPath` | 不设置 | Windows 独立窗口图标，覆盖 `icon`；建议使用 `.ico` 文件。旧配置键 `windowsIcon` 仍可读取。 |
 | `linuxIcon` | `LinuxIconPath` | 不设置 | Linux 独立窗口图标，覆盖 `icon`；支持 GdkPixbuf 可加载的图片格式。 |
@@ -73,7 +75,7 @@ Windows 和 Linux 可在 `wivaryn.json` 中显式指定绝对路径或相对于�
 }
 ```
 
-`Width` 和 `Height` 默认为 `1024` 和 `768`，必须为正数。它们是**创建时的初始尺寸**，不是运行时尺寸绑定；当前公开 API 没有设置任意窗口宽高的方法。用户仍可使用窗口边框调整大小，支持窗口管理的 Windows 独立窗口也可以通过下面的 API 最大化、还原或发起原生调整大小操作。
+`Width` 和 `Height` 默认为 `1024` 和 `768`，必须为正数。它们是**创建时的初始尺寸**，不是运行时尺寸绑定；当前公开 API 没有设置任意窗口宽高的方法。用户仍可通过窗口边框调整大小。Windows、macOS 和 Linux 的独立窗口均可通过 `Maximize()` 和 `Restore()` 最大化和还原。只有 Windows 支持通过 `BeginResize(edge)` 从指定边缘或角发起原生调整大小操作。
 
 Windows 程序的入口方法应标记 `[STAThread]`。完整的跨平台窗口创建示例见[浏览器窗口与消息通信](browser.md)。
 
@@ -99,12 +101,12 @@ using var browser = new BrowserView(new BrowserOptions
 
 | 操作 | 说明 | 支持范围 |
 |---|---|---|
-| `Minimize()` / `Maximize()` / `Restore()` | 最小化、最大化、还原 | Windows 独立窗口 |
-| `WindowState` / `WindowStateChanged` | 读取窗口状态及监听状态变化 | Windows 独立窗口 |
+| `Minimize()` / `Maximize()` / `Restore()` | 最小化、最大化、还原 | Windows、macOS、Linux 独立窗口 |
+| `WindowState` / `WindowStateChanged` | 读取窗口状态及监听状态变化 | Windows、macOS、Linux 独立窗口 |
 | `Show()` / `Hide()` / `Activate()` | 显示、隐藏、请求激活窗口 | 支持对应能力的 Windows、macOS 或 Linux 独立窗口 |
 | `Close()` | 关闭窗口 | `BrowserView` |
 
-调用前可通过 `SupportsWindowManagement` 判断是否支持 Windows 窗口管理；`SupportsWindowVisibility` 用于判断是否支持显示、隐藏、激活及关闭请求通知。可用性还取决于原生桥接版本。
+调用前可通过 `SupportsWindowManagement` 判断是否支持基本窗口管理；`SupportsWindowVisibility` 用于判断是否支持显示、隐藏、激活及关闭请求通知。可用性还取决于原生桥接版本。macOS 最大化使用系统缩放（Zoom），不是全屏。Linux 的请求由窗口管理器异步处理，调用返回时状态可能尚未更新。
 
 例如，在 UI 线程切换最大化状态：
 
@@ -122,9 +124,39 @@ if (browser.SupportsWindowManagement)
 
 ## 自定义标题栏
 
-`UseCustomTitleBar = true` 允许网页绘制标题栏，同时保留原生调整大小边框。该选项仅适用于 **Windows 独立窗口**；不适用于嵌入式 WebView、macOS 或 Linux。启用后，你需要在网页中提供用户可发现的最小化、最大化和关闭控件。
+`UseCustomTitleBar = true` 允许网页绘制独立窗口标题栏。Windows 保留原生调整大小边框；macOS 将网页延伸至透明标题栏并隐藏系统按钮；Linux 隐藏系统装饰，四边和四角的 5 像素区域用于调整大小，实际行为取决于窗口管理器。启用后，请在网页中提供用户可发现的最小化、最大化和关闭控件。
 
-下面是一个完整的最小示例：在 Windows 上创建一个使用自定义标题栏的窗口。可以将它作为模板项目的 `Program.cs` 内容：
+### 前端直接控制窗口
+
+模板项目只需在 `wivaryn.json` 设置 `"useCustomTitleBar": true` 并重启，即可用 HTML 替换系统标题栏。保留系统标题栏时也可使用这些 API。
+
+```html
+<header data-wivaryn-drag>
+  我的应用
+  <button data-wivaryn-action="minimize">最小化</button>
+  <button data-wivaryn-action="toggle-maximize">最大化 / 还原</button>
+  <button data-wivaryn-action="close">关闭</button>
+</header>
+```
+
+拖动区域支持双击切换最大化，按钮、链接和输入框不参与拖动。自定义交互区域可加 `data-wivaryn-no-drag`。动态添加的元素也生效。
+
+| `wivaryn.window` 方法 | `data-wivaryn-action` | 行为 |
+|---|---|---|
+| `minimize()` / `maximize()` / `restore()` | `minimize` / `maximize` / `restore` | 最小化、最大化、还原 |
+| `toggleMaximize()` | `toggle-maximize` | 最大化与还原切换 |
+| `isMaximized()` | — | `await wivaryn.window.isMaximized()` 返回布尔值 |
+| `show()` / `hide()` | `show` / `hide` | 显示、隐藏；隐藏前请确保有托盘等恢复入口 |
+| `close()` | `close` | 请求正常关闭，触发 `Closing`，模板默认隐藏到托盘 |
+| `beginDrag()` | — | 鼠标左键按住时开始拖动；通常直接用 `data-wivaryn-drag` |
+
+所有方法均返回 Promise，除状态查询外，成功表示请求已提交，不代表状态转换已完成。支持 Windows、macOS 和 Linux 独立窗口；嵌入式 WebView 调用会以 `NotSupportedError` 拒绝。模板根目录提供 `wivaryn.d.ts`。
+
+仅 `NavigateToEmbeddedSite` 和 `NavigateToDevelopmentServer` 配置的站点顶层页面自动注入，普通浏览器预览请先检查 `window.wivaryn`。只加载可信的站点内容和脚本。普通 `Navigate`、`NavigateToHtml` 和 `LoadApplication` 不会自行启用此桥接。
+
+### 手动处理网页消息
+
+下面是一个完整的最小示例：在 Windows 上创建一个使用自定义标题栏的窗口。可以在测试项目中用它替换 `src/Program.cs`，原模板的托盘和页面加载逻辑也会被替换：
 
 ```csharp
 using Wivaryn;
@@ -135,7 +167,7 @@ internal static class Program
     private static void Main()
     {
         if (!OperatingSystem.IsWindows())
-            throw new PlatformNotSupportedException("自定义标题栏需要 Windows。");
+            throw new PlatformNotSupportedException("此示例使用 Windows 专属窗口操作。");
 
         using var browser = new BrowserView(new BrowserOptions
         {
@@ -226,13 +258,13 @@ internal static class Program
 
 `BeginDrag()` 启动原生窗口移动操作，应在鼠标左键按下并**开始拖动后**调用，而不是在按下瞬间调用。上面的示例在鼠标移动超过阈值后发送 `drag` 命令。
 
-`BeginResize(BrowserResizeEdge edge)` 可从指定边缘或角启动原生调整大小操作，例如：
+`BeginResize(BrowserResizeEdge edge)`、`ShowSystemMenu()`、`CenterOnCursorScreen()` 和 `SetWindowTheme()` 仍仅适用于 Windows。可从指定边缘或角启动原生调整大小操作，例如：
 
 ```csharp
 browser.BeginResize(BrowserResizeEdge.BottomRight);
 ```
 
-可用值为 `Left`、`Right`、`Top`、`TopLeft`、`TopRight`、`Bottom`、`BottomLeft` 和 `BottomRight`。应在用户从相应边缘拖动时调用；最大化状态下不会调整大小。这不是设置具体宽高的 API。完整的拖动阈值、八方向缩放、标题栏双击及系统菜单实现见 [CustomWindow 示例](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/CustomWindow/index.html)。
+可用值为 `Left`、`Right`、`Top`、`TopLeft`、`TopRight`、`Bottom`、`BottomLeft` 和 `BottomRight`。应在用户从相应边缘拖动时调用；最大化状态下不会调整大小。这不是设置具体宽高的 API。Windows 八方向缩放及系统菜单实现见 [CustomWindow 脚本](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/CustomWindow/wwwroot/js/app.js)。
 
 ### 窗口主题和图标
 
@@ -250,10 +282,10 @@ macOS 可在主线程调用 `BrowserApplication.SetMacDockIcon(path)` 设置进�
 
 ## 完整示例
 
-在仓库根目录运行 Windows 示例：
+在仓库根目录运行跨平台示例：
 
-```powershell
-dotnet run --project .\samples\CustomWindow\CustomWindow.csproj
+```sh
+dotnet run --project samples/CustomWindow
 ```
 
-其 [C# 代码](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/CustomWindow/Program.cs) 和 [HTML 页面](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/CustomWindow/index.html) 展示了窗口状态同步、拖动、缩放和菜单。该示例仅展示窗口界面，不连接 AI 服务。
+先看 [HTML 页面](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/CustomWindow/wwwroot/index.html) 的拖动区域和按钮属性，再看 [JavaScript](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/CustomWindow/wwwroot/js/app.js) 如何通过 `isMaximized()` 更新图标。[C# 入口](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/CustomWindow/src/Program.cs) 加载内嵌站点，并在 Windows 上额外处理系统菜单和八方向缩放。该示例仅展示窗口界面，不连接 AI 服务。
