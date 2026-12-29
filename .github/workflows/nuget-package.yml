@@ -41,9 +41,10 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-dotnet@v4
-        if: matrix.platform == 'windows'
         with:
-          dotnet-version: 10.0.400
+          dotnet-version: |
+            8.0.x
+            10.0.400
 
       - name: Install Linux native dependencies
         if: matrix.platform == 'linux'
@@ -53,6 +54,7 @@ jobs:
             cmake \
             g++ \
             pkg-config \
+            xvfb xauth dbus-x11 \
             libwebkit2gtk-4.1-dev \
             libgtk-3-dev \
             libayatana-appindicator3-dev \
@@ -84,6 +86,20 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             "-DWB_OUTPUT_DIR=$GITHUB_WORKSPACE/artifacts/native/${{ matrix.rid }}"
           cmake --build "artifacts/build/${{ matrix.rid }}" --config Release
+
+      - name: Smoke test embedded site, SPA navigation and custom window
+        if: matrix.rid != 'win-arm64'
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          runner=()
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            runner=(dbus-run-session -- xvfb-run -a)
+          fi
+          "${runner[@]}" dotnet run --project templates/wivaryn/WivarynTemplate.csproj \
+            -p:WivarynUseLocalSource=true -- --smoke-test
+          "${runner[@]}" dotnet run --project samples/CustomWindow/CustomWindow.csproj \
+            -p:WivarynUseLocalSource=true -- --smoke-test
 
       - uses: actions/upload-artifact@v4
         with:
