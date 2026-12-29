@@ -11,7 +11,7 @@
     <IsAotCompatible>true</IsAotCompatible>
     <BaseOutputPath Condition="'$(BaseOutputPath)' == ''">$(MSBuildThisFileDirectory)output\$(MSBuildProjectName)\</BaseOutputPath>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(WivarynUseLocalSource)' == 'true' And ('$(MSBuildProjectName)' == 'TrayDemo' Or '$(MSBuildProjectName)' == 'NativeMessageBoxDemo' Or '$(MSBuildProjectName)' == 'OnlineDocs' Or '$(MSBuildProjectName)' == 'Standalone' Or '$(MSBuildProjectName)' == 'CustomWindow' Or '$(MSBuildProjectName)' == 'WivarynTemplate')">
+  <PropertyGroup Condition="'$(WivarynUseLocalSource)' == 'true' And ('$(MSBuildProjectName)' == 'TrayDemo' Or '$(MSBuildProjectName)' == 'NativeMessageBoxDemo' Or '$(MSBuildProjectName)' == 'OnlineDocs' Or '$(MSBuildProjectName)' == 'Standalone' Or '$(MSBuildProjectName)' == 'CustomWindow' Or '$(MSBuildProjectName)' == 'NavigationDemo' Or '$(MSBuildProjectName)' == 'WivarynTemplate')">
     <_WivarynLocalExample>true</_WivarynLocalExample>
     <BaseOutputPath>$(MSBuildThisFileDirectory)output\local\$(MSBuildProjectName)\</BaseOutputPath>
     <BaseIntermediateOutputPath>obj\local\</BaseIntermediateOutputPath>
