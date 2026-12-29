@@ -92,6 +92,7 @@ public sealed class SampleReferenceTests
     [InlineData("samples", "OnlineDocs", true, true)]
     [InlineData("samples", "Standalone", true, true)]
     [InlineData("samples", "CustomWindow", true, true)]
+    [InlineData("samples", "NavigationDemo", false, true)]
     [InlineData("templates", "WivarynTemplate", false, true)]
     public void LocalSourceUsesLocalBridgeAndSeparateBuildPaths(string category, string sample,
         bool defaultPackage, bool defaultProject)
