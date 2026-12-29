@@ -1,6 +1,8 @@
-# 本地 Web 应用与命令
+# LocalApplication 命令白名单（仅 Windows）
 
-当 HTML、CSS、JavaScript 与 .NET 程序一起发布时，可用 `LocalApplication` 将前端文件注册为内存资源，并显式注册页面可以调用的 C# 命令。
+只需要打包网页或让按钮向 C# 发消息？使用跨平台的[内嵌站点](browser.md#embedded-site)和[双向消息](browser.md#messages)即可。
+
+如果你的 Windows 应用希望明确指定网页能调用哪些 C# 命令，可以用 `LocalApplication` 注册前端资源和允许调用的命令。
 
 > **平台限制：** `LoadApplication` 当前只支持 Windows。调用前可通过 `SupportsLocalApplications` 检查能力；macOS 和 Linux 目前不支持此功能。
 
@@ -26,7 +28,7 @@ browser.LoadApplication(app);
 
 如果入口文件不是 `/index.html`，可以在 Builder 初始化时设置 `EntryPath`。所有资源路径都必须注册，且不能包含路径遍历或空路径段。每个资源最大 8 MiB，每个应用总资源最大 32 MiB；内容类型需要是可打印 ASCII MIME 类型。
 
-对于程序集内的 HTML/CSS/JS 文件，可以在应用启动时读取嵌入资源，再通过 `AddBytes` 注册；`AddText` 适用于文本资源。资源内容会被复制到应用资源目录中。
+对于程序集内的 HTML/CSS/JS 文件，可以在应用启动时读取嵌入资源，再通过 `AddBytes` 注册；`AddText` 适用于文本资源。注册时会将资源内容复制到内存中，不会写入磁盘目录。
 
 ## 注册类型化 C# 命令
 
@@ -71,7 +73,7 @@ browser.LoadApplication(app);
 
 ## 初始化顺序与限制
 
-`LoadApplication` 必须在创建 `BrowserView` 后立即调用，且在任何 `Navigate` / `NavigateToHtml` 之前调用。每个 WebView 只能加载一个本地应用。
+每个 `BrowserView` 只能调用一次 `LoadApplication`，且必须在首次导航之前调用。需要重新加载已注册的入口页面时，请使用 `ReloadApplication()`。
 
 此机制的设计原则：
 
