@@ -5,13 +5,15 @@
 
 # 用 Web 技术，构建桌面应用
 
-Wivaryn 使用系统 WebView，将 HTML、CSS 和 JavaScript 带入原生桌面窗口。通过 .NET 连接系统能力，轻松构建跨平台应用。
+用 HTML、CSS 和 JavaScript 写界面，用 C# 处理业务、窗口和系统托盘。支持 Windows、macOS 和 Linux。
 
-**轻量化发布**：运行 `dotnet wivaryn build` 即可发布模板应用，无需打包浏览器内核，分发包更小。
+**Hello Wivaryn 示例原生编译后只有几 MB**：Windows x64 的 `.exe` 约 **4.8 MB**，Linux x64 可执行文件约 **4.0 MB**，macOS Arm64 的 `.app` 应用包约 **6.3 MB**。
 
-模板项目使用的命令行工具 [Wivaryn CLI](https://www.nuget.org/packages/Wivaryn.Cli) 独立维护。
+默认模板使用 [Native AOT 发布](deployment.md#publish)，复用系统 WebView，无需打包浏览器内核。
 
-[开始使用](getting-started.md){ .md-button .md-button--primary }
+从一个 HTML 页面开始，不需要 Node.js。已有前端项目可以查看 [Vite 接入示例](getting-started.md#vite)。
+
+[运行第一个应用](getting-started.md){ .md-button .md-button--primary }
 [查看 GitHub](https://github.com/wivaryn-apps/wivaryn){ .md-button }
 
 代码托管：[GitHub](https://github.com/wivaryn-apps/wivaryn) · [AtomGit](https://atomgit.com/wivaryn-apps/wivaryn) · [Gitee](https://gitee.com/wivaryn-apps/wivaryn)
@@ -57,17 +59,25 @@ Wivaryn 使用系统 WebView，将 HTML、CSS 和 JavaScript 带入原生桌面�
 
     ---
 
-    设置窗口初始大小，了解 Windows 窗口控制与自定义标题栏。
+    设置窗口初始大小，了解跨平台窗口控制与自定义标题栏。
 
     [查看窗口指南 →](window.md)
 
-- **本地 Web 应用**
+- **打包本地网页**
 
     ---
 
-    将前端资源嵌入应用，通过类型化命令安全地调用 C#。
+    把页面、样式和图片打包进应用，让视频等大文件可以单独替换。
 
-    [了解本地应用 →](local-app.md)
+    [了解内嵌站点 →](browser.md#embedded-site)
+
+- **网页调用 C#**
+
+    ---
+
+    从网页按钮发送消息，在 C# 中处理，再把结果显示到页面。
+
+    [跨平台消息示例](browser.md#messages) · [命令白名单（仅 Windows）](local-app.md)
 
 - **构建与分发**
 
@@ -75,7 +85,7 @@ Wivaryn 使用系统 WebView，将 HTML、CSS 和 JavaScript 带入原生桌面�
 
     使用系统托盘，了解 NativeAOT 发布、平台依赖与排错。
 
-    [查看发布指南 →](deployment.md)
+    [查看发布指南 →](deployment.md#publish)
 
 </div>
 
@@ -87,20 +97,21 @@ Wivaryn 使用系统 WebView，将 HTML、CSS 和 JavaScript 带入原生桌面�
 | macOS | WKWebView | 使用系统提供的 WebView，无需额外安装 |
 | Linux | WebKitGTK 4.1 | 需要安装 WebKitGTK 4.1；托盘功能还需要 AppIndicator |
 
-> **平台验证状态：** Windows、macOS 和 Linux 均已经过运行验证。CI 构建 Windows x64、macOS x64/arm64 和 Linux x64/arm64 原生桥接资产；构建成功并不代表所有系统版本、桌面环境和打包组合均已验证，分发前请在目标环境中验证。
+查看[各平台的运行依赖](deployment.md#runtime)。三个桌面平台的独立窗口均支持自定义标题栏，`LocalApplication` 命令目前仅支持 Windows。
 
-## 示例代码
+## 示例代码 {#samples}
 
 仓库的 [samples](https://github.com/wivaryn-apps/wivaryn/tree/main/samples) 目录包含可运行示例，另有 [模板项目](https://github.com/wivaryn-apps/wivaryn/tree/main/templates/wivaryn)：
 
 | 示例 | 适合了解 |
 |---|---|
-| [OnlineDocs](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/OnlineDocs/Program.cs) | 在窗口中加载在线文档和本地加载提示 |
-| [Standalone](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/Standalone/Program.cs) | 独立 WebView、HTML、音视频及双向消息 |
-| [TrayDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/TrayDemo/Program.cs) | 系统托盘、菜单及托盘生命周期 |
-| [NativeMessageBoxDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/NativeMessageBoxDemo/Program.cs) | 原生警告框、各平台图标及系统托盘 |
+| [OnlineDocs](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/OnlineDocs/src/Program.cs) | 在窗口中加载在线文档和本地加载提示 |
+| [Standalone](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/Standalone/src/Program.cs) | 独立 WebView、HTML、音视频及双向消息 |
+| [TrayDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/TrayDemo/src/Program.cs) | 系统托盘、菜单及托盘生命周期 |
+| [NativeMessageBoxDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/NativeMessageBoxDemo/src/Program.cs) | 原生警告框、各平台图标及系统托盘 |
 | [WivarynTemplate](https://github.com/wivaryn-apps/wivaryn/blob/main/templates/wivaryn/WivarynTemplate.csproj) | 模板项目、嵌入式网页及 Logo |
-| [CustomWindow](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/CustomWindow/Program.cs) | Windows 自定义标题栏和窗口管理 |
+| [CustomWindow](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/CustomWindow/src/Program.cs) | 跨平台 HTML 自定义标题栏和 JS 窗口状态查询 |
+| [NavigationDemo](https://github.com/wivaryn-apps/wivaryn/blob/main/samples/NavigationDemo/src/Program.cs) | 固定菜单切换内嵌 iframe，保留子页状态并通过父页面与 C# 通信（需构建本地原生库） |
 
 ## 界面展示
 
@@ -166,7 +177,7 @@ Wivaryn 使用系统 WebView，将 HTML、CSS 和 JavaScript 带入原生桌面�
 
     原生窗口与系统托盘菜单。
 
-- **CustomWindow · Windows**
+- **CustomWindow · Windows / macOS / Linux**
 
     ![CustomWindow 示例的自定义窗口界面](images/CustomWindow.png)
 
