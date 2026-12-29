@@ -126,6 +126,11 @@ internal static unsafe partial class NativeMethods
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int AppResource(nint browser, string path, string contentType, byte* bytes, int length);
 
+    [LibraryImport(Library, EntryPoint = "wb_site_resource", StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int SiteResource(nint browser, string origin, string path, string mime,
+        byte* bytes, int length, string? file);
+
     [LibraryImport(Library, EntryPoint = "wb_app_reply", StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int AppReply(nint browser, ulong epoch, string json);
@@ -193,6 +198,10 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(Library, EntryPoint = "wb_set_open_external_links")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int SetOpenExternalLinks(nint browser, int enabled);
+
+    [LibraryImport(Library, EntryPoint = "wb_set_dev_origin", StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int SetDevOrigin(nint browser, string origin);
 
     [LibraryImport(Library, EntryPoint = "wb_set_file_access_root", StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
