@@ -40,7 +40,7 @@ nav:
   - 快速开始: getting-started.md
   - 浏览器窗口与消息通信: browser.md
   - 窗口大小与自定义标题栏: window.md
-  - 本地 Web 应用与命令: local-app.md
+  - LocalApplication 命令白名单（仅 Windows）: local-app.md
   - 托盘、发布与平台说明: deployment.md
 strict: true
 markdown_extensions:
