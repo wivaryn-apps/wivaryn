@@ -251,9 +251,10 @@ public sealed partial class NativeTrayTests
                     var menu = SendMessage(popup, 0x01E1, 0, 0);
                     Assert.True(GetMenuItemRect(owner, menu, 0, out var topPadding));
                     Assert.True(GetMenuItemRect(owner, menu, 1, out var item));
-                    int rowHeight = (int)(28 * GetDpiForWindow(owner) / 96);
+                    int rowHeight = (int)((32 * GetDpiForWindow(owner) + 48) / 96);
                     Assert.Equal(rowHeight, item.Bottom - item.Top);
                     Assert.True(GetMenuItemRect(owner, menu, 2, out var next));
+                    Assert.Equal(rowHeight, next.Bottom - next.Top);
                     Assert.True(GetMenuItemRect(owner, menu, 3, out var bottomPadding));
                     int paddingHeight = (int)((6 * GetDpiForWindow(owner) + 48) / 96);
                     Assert.Equal(paddingHeight, topPadding.Bottom - topPadding.Top);
