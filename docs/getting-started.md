@@ -80,6 +80,30 @@ dotnet wivaryn dev
 | 端口已被占用 | 把 `dev` 中的 `port` 改成空闲端口，例如 `24174`，再启动。`host` 只支持 `127.0.0.1` 或 `localhost`。 |
 | 不启动开发服务 | 使用 `dotnet run` 或 F5，修改网页后重新运行。 |
 
+### 单独安装 CLI {#install-cli}
+
+[Wivaryn CLI](https://www.nuget.org/packages/Wivaryn.Cli) 是独立的 .NET 工具，不必安装模板或克隆源码。推荐在已有项目的 `.csproj` 目录安装为**项目本地工具**。如果项目没有 `.config/dotnet-tools.json`，先创建工具清单；已有清单则跳过第一条命令：
+
+```sh
+dotnet new tool-manifest
+dotnet tool install Wivaryn.Cli --local --prerelease
+dotnet wivaryn --version
+```
+
+`--prerelease` 允许安装预览版。将工具清单提交到版本控制，其他开发者或 CI 在项目目录运行 `dotnet tool restore` 即可还原清单指定的版本。如果清单已经包含 `Wivaryn.Cli`，直接运行 `dotnet tool restore`，无需再次安装；要更新版本，可运行 `dotnet tool update Wivaryn.Cli --local --prerelease`。
+
+也可以为当前用户安装**全局工具**，然后在项目目录运行：
+
+```sh
+dotnet tool install Wivaryn.Cli --global --prerelease
+wivaryn --version
+wivaryn dev
+```
+
+全局工具使用 `wivaryn` 命令，不会写入项目工具清单；本地工具使用 `dotnet wivaryn`，版本由清单固定。若找不到全局命令，请检查 [.NET 工具目录是否在 PATH 中](https://learn.microsoft.com/dotnet/core/tools/troubleshoot-usage-issues#global-tools)。
+
+单独安装 CLI 不会添加 `Wivaryn` 应用包或生成项目；开发和发布仍需在已有 Wivaryn 项目中进行。旧版 CLI 的运行时要求见[常见问题](#cli-net-8)。
+
 ## 5. 发布给其他人 {#publish}
 
 先停止开发服务，按[发布指南](deployment.md#publish)安装当前系统需要的编译工具。在项目目录执行：
