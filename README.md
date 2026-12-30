@@ -52,6 +52,16 @@ dotnet run
 
 在包含 `.csproj` 的项目目录运行以下命令。第一次使用 [Wivaryn CLI](https://www.nuget.org/packages/Wivaryn.Cli) 或刚从其他电脑检出项目时，先执行 `dotnet tool restore`。
 
+**单独安装 CLI：** 在已有项目目录运行以下命令。项目已有 `.config/dotnet-tools.json` 时跳过第一条；若清单已包含 `Wivaryn.Cli`，只需运行 `dotnet tool restore`。
+
+```sh
+dotnet new tool-manifest
+dotnet tool install Wivaryn.Cli --local --prerelease
+dotnet wivaryn --version
+```
+
+这只安装命令行工具，不会安装模板或添加应用包。全局安装和更新方法见[单独安装 CLI](https://wivaryn-apps.github.io/wivaryn/getting-started/#install-cli)。
+
 | 想做什么 | 命令 |
 |---|---|
 | 开发时监听文件变化 | `dotnet wivaryn dev`，按 `Ctrl+C` 停止 |
